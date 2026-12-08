@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { load } from "@cashfreepayments/cashfree-js";
 import { Loader2, AlertTriangle, Users } from "lucide-react";
 import { REFERRAL_SOURCES } from "@/lib/config";
@@ -38,8 +39,10 @@ export function RegistrationForm({
   ticketPrice,
   cashfreeMode,
 }: RegistrationFormProps) {
+  const router = useRouter();
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
+  const cleanupRef = useRef<(() => void) | null>(null);
 
   const [ticketsCount, setTicketsCount] = useState(1);
   const [booker, setBooker] = useState({
@@ -56,6 +59,12 @@ export function RegistrationForm({
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      cleanupRef.current?.();
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -197,6 +206,63 @@ export function RegistrationForm({
     return errors[key];
   }
 
+  async function checkOrderStatus(orderId: string): Promise<string | null> {
+    try {
+      const res = await fetch(
+        `/api/payment/status?order_id=${encodeURIComponent(orderId)}`,
+        { cache: "no-store" }
+      );
+      if (!res.ok) return null;
+      const json = (await res.json()) as { status?: string };
+      return json.status ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  function startOrderMonitoring(orderId: string) {
+    cleanupRef.current?.();
+    let navigated = false;
+
+    const goToStatus = () => {
+      if (navigated) return;
+      navigated = true;
+      cleanup();
+      router.push(`/payment/status?order_id=${encodeURIComponent(orderId)}`);
+    };
+
+    const verifyAndNavigateIfDone = async () => {
+      if (navigated) return;
+      const status = await checkOrderStatus(orderId);
+      if (status === "paid" || status === "needs_refund") {
+        goToStatus();
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        verifyAndNavigateIfDone();
+      }
+    };
+
+    const onFocus = () => {
+      verifyAndNavigateIfDone();
+    };
+
+    const interval = setInterval(verifyAndNavigateIfDone, 3000);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", onFocus);
+
+    const cleanup = () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", onFocus);
+    };
+
+    cleanupRef.current = cleanup;
+    return { cleanup, isNavigated: () => navigated };
+  }
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (isSoldOut || submitting) return;
@@ -255,12 +321,39 @@ export function RegistrationForm({
         return;
       }
 
+      const orderId: string = data.order_id;
+      const monitor = startOrderMonitoring(orderId);
+
       const cashfree = await load({ mode: cashfreeMode });
-      await cashfree.checkout({
+      const result = await cashfree.checkout({
         paymentSessionId: data.payment_session_id,
-        redirectTarget: "_self",
+        redirectTarget: "_modal",
       });
+
+      if (monitor.isNavigated()) return;
+
+      // Immediately verify server-side when modal closes/completes
+      const latestStatus = await checkOrderStatus(orderId);
+      monitor.cleanup();
+
+      if (
+        latestStatus === "paid" ||
+        latestStatus === "needs_refund" ||
+        result?.paymentDetails ||
+        result?.redirect
+      ) {
+        router.push(`/payment/status?order_id=${encodeURIComponent(orderId)}`);
+        return;
+      }
+
+      if (result?.error) {
+        router.push(`/payment/status?order_id=${encodeURIComponent(orderId)}`);
+        return;
+      }
+
+      router.push(`/payment/status?order_id=${encodeURIComponent(orderId)}`);
     } catch {
+      cleanupRef.current?.();
       toast({
         variant: "error",
         title: "Network error",
@@ -330,7 +423,7 @@ export function RegistrationForm({
           >
             {ticketOptions.map((n) => (
               <option key={n} value={n}>
-                {n} {n === 1 ? "ticket" : "tickets"} (₹{ticketPrice * n})
+                {n} {n === 1 ? "ticket" : "tickets"}
               </option>
             ))}
           </select>
@@ -703,7 +796,7 @@ export function RegistrationForm({
         {submitting ? (
           <>
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-            <span>Redirecting to payment…</span>
+            <span>Waiting for payment…</span>
           </>
         ) : isSoldOut ? (
           <span>Registration closed</span>

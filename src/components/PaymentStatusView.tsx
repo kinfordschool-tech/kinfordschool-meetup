@@ -54,13 +54,12 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
 
     let active = true;
     const startedAt = Date.now();
-    const maxWaitMs = 60_000;
+    const maxWaitMs = 120_000; // 2 minutes
 
-    const timer = setInterval(async () => {
+    const checkNow = async () => {
       if (!active) return;
       if (Date.now() - startedAt >= maxWaitMs) {
         setTimedOut(true);
-        clearInterval(timer);
         return;
       }
 
@@ -73,17 +72,29 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
         const json = (await res.json()) as PaymentStatusData;
         if (!active) return;
         setData(json);
-        if (json.status !== "pending") {
-          clearInterval(timer);
-        }
       } catch {
         // Retry on next tick
       }
-    }, 3000);
+    };
+
+    const timer = setInterval(checkNow, 3000);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        checkNow();
+      }
+    };
+    const onFocus = () => {
+      checkNow();
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", onFocus);
 
     return () => {
       active = false;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", onFocus);
     };
   }, [data.status, data.order_id, timedOut]);
 
@@ -219,9 +230,13 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
         <h1 className="mt-5 font-display text-3xl text-espresso">
           Checking your payment...
         </h1>
-        <p className="mt-2 max-w-md mx-auto text-sm leading-relaxed text-roast">
-          Please wait a few seconds while we confirm your payment with the
-          gateway. Do not close this tab.
+        <p className="mt-3 max-w-md mx-auto text-sm font-medium text-espresso">
+          Paid in your UPI app? Come back to this page, it will update by
+          itself.
+        </p>
+        <p className="mt-2 max-w-md mx-auto text-xs leading-relaxed text-roast">
+          Please wait while we confirm your payment with the gateway. Do not
+          close this tab.
         </p>
       </div>
     );

@@ -17,8 +17,8 @@ export const extraGuestSchema = z.object({
   age: z.coerce
     .number({ error: "Please enter guest's age." })
     .int("Age must be a whole number.")
-    .min(16, "Participants must be at least 16 years old.")
-    .max(99, "Please enter a valid age."),
+    .min(1, "Please enter a valid age.")
+    .max(120, "Please enter a valid age."),
   occupation: z
     .string()
     .trim()
@@ -66,8 +66,8 @@ export const registrationSchema = z.object({
   age: z.coerce
     .number({ error: "Please enter your age." })
     .int("Age must be a whole number.")
-    .min(16, "Participants must be at least 16 years old.")
-    .max(99, "Please enter a valid age."),
+    .min(1, "Please enter a valid age.")
+    .max(120, "Please enter a valid age."),
   occupation: z
     .string()
     .trim()

@@ -11,7 +11,6 @@ type InternalErrorCode =
   | "table_missing"
   | "permission_denied"
   | "seats_full"
-  | "duplicate_phone"
   | "cashfree_failed";
 
 function classifySupabaseError(err: {
@@ -155,16 +154,6 @@ export async function POST(request: Request) {
     };
 
     if (!reservation.ok || !reservation.booking_id || !reservation.expires_at) {
-      if (reservation.reason === "DUPLICATE_PHONE") {
-        console.warn("[/api/register] internal_code=duplicate_phone", {
-          orderId,
-        });
-        return NextResponse.json(
-          { error: "This number is already registered" },
-          { status: 409 }
-        );
-      }
-
       if (reservation.reason === "INSUFFICIENT_SEATS") {
         console.warn("[/api/register] internal_code=seats_full", {
           reason: reservation.reason,
