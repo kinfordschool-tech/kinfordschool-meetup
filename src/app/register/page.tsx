@@ -24,6 +24,7 @@ export default async function RegisterPage() {
     process.env.CASHFREE_ENV === "production" ? "production" : "sandbox";
   const showDiscount =
     pricing.regularPrice !== null && pricing.regularPrice > pricing.price;
+  const maxTickets = Math.min(5, Math.max(0, seats.seatsLeft));
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -96,6 +97,7 @@ export default async function RegisterPage() {
             <div className="rounded-3xl border border-border-warm bg-surface p-6 sm:p-8 shadow-sm">
               <RegistrationForm
                 isSoldOut={seats.isSoldOut}
+                maxTickets={maxTickets}
                 ticketPrice={pricing.price}
                 cashfreeMode={cashfreeMode}
               />

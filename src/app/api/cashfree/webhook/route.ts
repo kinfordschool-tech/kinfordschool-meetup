@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { EVENT_CONFIG } from "@/lib/config";
 import { verifyCashfreeWebhookSignature } from "@/lib/cashfree";
 import { getSupabaseAdmin, type RegistrationRow } from "@/lib/supabase";
-import { sendTicketEmailIfNeeded } from "@/lib/ticket-email";
+import { sendBookingInviteEmailIfNeeded } from "@/lib/ticket-email";
 
 export async function POST(request: Request) {
   const rawBody = await request.text();
@@ -33,23 +33,24 @@ export async function POST(request: Request) {
   }
 
   const supabase = getSupabaseAdmin();
-  const { data: existing, error: fetchError } = await supabase
+  const { data: existingRows, error: fetchError } = await supabase
     .from("registrations")
     .select("*")
     .eq("cashfree_order_id", orderId)
-    .maybeSingle();
+    .order("is_booker", { ascending: false })
+    .order("created_at", { ascending: true });
 
   if (fetchError) {
     console.error("Webhook lookup error:", fetchError);
     return NextResponse.json({ error: "Database error" }, { status: 500 });
   }
 
-  if (!existing) {
+  if (!existingRows || existingRows.length === 0) {
     return NextResponse.json({ ok: true, unknown_order: true });
   }
 
-  const existingRow = existing as RegistrationRow;
-  if (existingRow.payment_status === "paid") {
+  const rows = existingRows as RegistrationRow[];
+  if (rows.every((r) => r.payment_status === "paid")) {
     return NextResponse.json({ ok: true, already_paid: true });
   }
 
@@ -73,17 +74,21 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Database update failed" }, { status: 500 });
     }
 
-    const confirmed = confirmedRows[0] as RegistrationRow;
-    if (confirmed.payment_status === "needs_refund") {
+    const confirmed = confirmedRows as RegistrationRow[];
+    if (confirmed[0]?.payment_status === "needs_refund") {
       console.warn("[webhook] Late payment after seat cap reached -> needs_refund", {
         orderId,
-        registrationId: confirmed.id,
+        bookingId: confirmed[0].booking_id,
       });
       return NextResponse.json({ ok: true, status: "needs_refund" });
     }
 
-    await sendTicketEmailIfNeeded(confirmed);
-    return NextResponse.json({ ok: true, status: "paid", ticket_id: confirmed.ticket_id });
+    await sendBookingInviteEmailIfNeeded(confirmed);
+    return NextResponse.json({
+      ok: true,
+      status: "paid",
+      tickets: confirmed.map((r) => r.ticket_id),
+    });
   }
 
   if (
@@ -92,13 +97,12 @@ export async function POST(request: Request) {
     paymentStatus === "FAILED" ||
     paymentStatus === "USER_DROPPED"
   ) {
-    if (existingRow.payment_status === "pending") {
-      await supabase
-        .from("registrations")
-        .update({ payment_status: "failed" })
-        .eq("id", existingRow.id)
-        .eq("payment_status", "pending");
-    }
+    await supabase
+      .from("registrations")
+      .update({ payment_status: "failed" })
+      .eq("cashfree_order_id", orderId)
+      .eq("payment_status", "pending");
+
     return NextResponse.json({ ok: true, status: "failed" });
   }
 

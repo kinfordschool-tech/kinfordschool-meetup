@@ -1,42 +1,48 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { load } from "@cashfreepayments/cashfree-js";
-import { Loader2, AlertTriangle } from "lucide-react";
+import { Loader2, AlertTriangle, Users } from "lucide-react";
 import { REFERRAL_SOURCES } from "@/lib/config";
 import { registrationSchema } from "@/lib/validation";
 import { useToast } from "@/components/ToastProvider";
 
 interface RegistrationFormProps {
   isSoldOut: boolean;
+  maxTickets: number;
   ticketPrice: number;
   cashfreeMode: "sandbox" | "production";
 }
 
-type FieldName =
-  | "full_name"
-  | "phone"
-  | "email"
-  | "age"
-  | "occupation"
-  | "source";
+interface GuestDraft {
+  full_name: string;
+  age: string;
+  occupation: string;
+  phone: string;
+  email: string;
+}
 
-type FieldErrors = Partial<Record<FieldName, string>>;
-type TouchedFields = Partial<Record<FieldName, boolean>>;
+const emptyGuest = (): GuestDraft => ({
+  full_name: "",
+  age: "",
+  occupation: "",
+  phone: "",
+  email: "",
+});
 
-const DRAFT_KEY = "cmc_register_draft";
+const DRAFT_KEY = "cmc_register_draft_v2";
 
 export function RegistrationForm({
   isSoldOut,
+  maxTickets,
   ticketPrice,
   cashfreeMode,
 }: RegistrationFormProps) {
-  const router = useRouter();
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
 
-  const [values, setValues] = useState({
+  const [ticketsCount, setTicketsCount] = useState(1);
+  const [booker, setBooker] = useState({
     full_name: "",
     phone: "",
     email: "",
@@ -44,10 +50,11 @@ export function RegistrationForm({
     occupation: "",
     source: "",
   });
+  const [guests, setGuests] = useState<GuestDraft[]>([]);
 
-  const [touched, setTouched] = useState<TouchedFields>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -56,51 +63,96 @@ export function RegistrationForm({
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === "object") {
-          setValues((prev) => ({
-            full_name: String(parsed.full_name ?? prev.full_name),
-            phone: String(parsed.phone ?? prev.phone),
-            email: String(parsed.email ?? prev.email),
-            age: String(parsed.age ?? prev.age),
-            occupation: String(parsed.occupation ?? prev.occupation),
-            source: String(parsed.source ?? prev.source),
-          }));
+          const count = Math.min(
+            Math.max(1, Number(parsed.tickets_count) || 1),
+            Math.max(1, maxTickets)
+          );
+          setTicketsCount(count);
+          setBooker({
+            full_name: String(parsed.full_name ?? ""),
+            phone: String(parsed.phone ?? ""),
+            email: String(parsed.email ?? ""),
+            age: String(parsed.age ?? ""),
+            occupation: String(parsed.occupation ?? ""),
+            source: String(parsed.source ?? ""),
+          });
+          if (Array.isArray(parsed.guests)) {
+            setGuests(
+              parsed.guests.slice(0, count - 1).map((g: Partial<GuestDraft>) => ({
+                full_name: String(g.full_name ?? ""),
+                age: String(g.age ?? ""),
+                occupation: String(g.occupation ?? ""),
+                phone: String(g.phone ?? ""),
+                email: String(g.email ?? ""),
+              }))
+            );
+          }
         }
       }
     } catch {
       // Ignore storage errors
     }
-  }, []);
+  }, [maxTickets]);
 
-  function validateField(name: FieldName, nextValues: typeof values) {
-    const parsed = registrationSchema.safeParse(nextValues);
+  function handleTicketsCountChange(nextCount: number) {
+    setTicketsCount(nextCount);
+    const neededExtra = Math.max(0, nextCount - 1);
+    setGuests((prev) => {
+      if (prev.length === neededExtra) return prev;
+      if (prev.length > neededExtra) return prev.slice(0, neededExtra);
+      return [
+        ...prev,
+        ...Array.from({ length: neededExtra - prev.length }, emptyGuest),
+      ];
+    });
+  }
+
+  function buildPayload(
+    nextBooker = booker,
+    nextGuests = guests,
+    nextCount = ticketsCount
+  ) {
+    return {
+      ...nextBooker,
+      tickets_count: nextCount,
+      guests: nextGuests.slice(0, Math.max(0, nextCount - 1)),
+    };
+  }
+
+  function runFieldValidation(
+    key: string,
+    payload: ReturnType<typeof buildPayload>
+  ) {
+    const parsed = registrationSchema.safeParse(payload);
     if (parsed.success) {
       setErrors((prev) => {
         const copy = { ...prev };
-        delete copy[name];
+        delete copy[key];
         return copy;
       });
       return;
     }
-    const issue = parsed.error.issues.find((i) => i.path[0] === name);
+
+    const issue = parsed.error.issues.find(
+      (i) => i.path.join(".") === key
+    );
     setErrors((prev) => {
       const copy = { ...prev };
       if (issue) {
-        copy[name] = issue.message;
+        copy[key] = issue.message;
       } else {
-        delete copy[name];
+        delete copy[key];
       }
       return copy;
     });
   }
 
-  function handleBlur(name: FieldName) {
-    setTouched((prev) => ({ ...prev, [name]: true }));
-    validateField(name, values);
-  }
-
-  function handleChange(name: FieldName, value: string) {
-    const next = { ...values, [name]: value };
-    setValues(next);
+  function handleBookerChange(
+    name: keyof typeof booker,
+    value: string
+  ) {
+    const next = { ...booker, [name]: value };
+    setBooker(next);
     if (errors[name]) {
       setErrors((prev) => {
         const copy = { ...prev };
@@ -110,9 +162,39 @@ export function RegistrationForm({
     }
   }
 
-  function visibleError(name: FieldName): string | undefined {
-    if (!touched[name] && !submitted) return undefined;
-    return errors[name];
+  function handleBookerBlur(name: keyof typeof booker) {
+    setTouched((prev) => ({ ...prev, [name]: true }));
+    runFieldValidation(name, buildPayload());
+  }
+
+  function handleGuestChange(
+    index: number,
+    field: keyof GuestDraft,
+    value: string
+  ) {
+    const key = `guests.${index}.${field}`;
+    const nextGuests = guests.map((g, idx) =>
+      idx === index ? { ...g, [field]: value } : g
+    );
+    setGuests(nextGuests);
+    if (errors[key]) {
+      setErrors((prev) => {
+        const copy = { ...prev };
+        delete copy[key];
+        return copy;
+      });
+    }
+  }
+
+  function handleGuestBlur(index: number, field: keyof GuestDraft) {
+    const key = `guests.${index}.${field}`;
+    setTouched((prev) => ({ ...prev, [key]: true }));
+    runFieldValidation(key, buildPayload());
+  }
+
+  function visibleError(key: string): string | undefined {
+    if (!touched[key] && !submitted) return undefined;
+    return errors[key];
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -120,11 +202,13 @@ export function RegistrationForm({
     if (isSoldOut || submitting) return;
 
     setSubmitted(true);
-    const parsed = registrationSchema.safeParse(values);
+    const payload = buildPayload();
+    const parsed = registrationSchema.safeParse(payload);
+
     if (!parsed.success) {
-      const nextErrors: FieldErrors = {};
+      const nextErrors: Record<string, string> = {};
       for (const issue of parsed.error.issues) {
-        const key = String(issue.path[0] ?? "") as FieldName;
+        const key = issue.path.join(".");
         if (key && !nextErrors[key]) {
           nextErrors[key] = issue.message;
         }
@@ -134,20 +218,20 @@ export function RegistrationForm({
       const firstKey = Object.keys(nextErrors)[0];
       if (firstKey && formRef.current) {
         const el = formRef.current.querySelector<HTMLElement>(
-          `[name="${CSS.escape(firstKey)}"]`
+          `[data-field="${CSS.escape(firstKey)}"]`
         );
         el?.focus();
       }
       toast({
         variant: "error",
         title: "Please check the form",
-        description: "Fix the highlighted fields before continuing.",
+        description: "Fill in all required details before continuing.",
       });
       return;
     }
 
     try {
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(values));
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
     } catch {
       // Ignore storage errors
     }
@@ -172,17 +256,10 @@ export function RegistrationForm({
       }
 
       const cashfree = await load({ mode: cashfreeMode });
-      const result = await cashfree.checkout({
+      await cashfree.checkout({
         paymentSessionId: data.payment_session_id,
-        redirectTarget: "_modal",
+        redirectTarget: "_self",
       });
-
-      if (result?.error || result?.paymentDetails || result?.redirect) {
-        router.push(`/payment/status?order_id=${encodeURIComponent(data.order_id)}`);
-        return;
-      }
-
-      router.push(`/payment/status?order_id=${encodeURIComponent(data.order_id)}`);
     } catch {
       toast({
         variant: "error",
@@ -196,6 +273,7 @@ export function RegistrationForm({
   const inputBase =
     "mt-1.5 block w-full rounded-xl border border-border-warm bg-surface px-4 py-3 text-base text-espresso placeholder:text-roast/50 focus:border-amber-accent focus:outline-2 focus:outline-amber-accent/30 min-h-[48px]";
 
+  const totalAmount = ticketPrice * ticketsCount;
   const fullNameErr = visibleError("full_name");
   const phoneErr = visibleError("phone");
   const emailErr = visibleError("email");
@@ -203,13 +281,18 @@ export function RegistrationForm({
   const occupationErr = visibleError("occupation");
   const sourceErr = visibleError("source");
 
+  const ticketOptions = Array.from(
+    { length: Math.max(1, maxTickets) },
+    (_, i) => i + 1
+  );
+
   return (
     <form
       ref={formRef}
       onSubmit={handleSubmit}
       noValidate
       aria-labelledby="register-form-heading"
-      className="space-y-5"
+      className="space-y-6"
     >
       {isSoldOut ? (
         <div
@@ -221,179 +304,396 @@ export function RegistrationForm({
         </div>
       ) : null}
 
-      <div>
-        <label htmlFor="full_name" className="block text-sm font-semibold text-espresso">
-          Full name <span className="text-red-700" aria-hidden="true">*</span>
-        </label>
-        <input
-          id="full_name"
-          name="full_name"
-          type="text"
-          required
-          disabled={isSoldOut}
-          autoComplete="name"
-          enterKeyHint="next"
-          value={values.full_name}
-          onChange={(e) => handleChange("full_name", e.target.value)}
-          onBlur={() => handleBlur("full_name")}
-          aria-invalid={Boolean(fullNameErr)}
-          aria-describedby={fullNameErr ? "full_name-err" : undefined}
-          placeholder="e.g. Fathima Nizar"
-          className={`${inputBase} ${fullNameErr ? "border-red-700" : ""}`}
-        />
-        {fullNameErr ? (
-          <p id="full_name-err" className="mt-1.5 text-xs font-medium text-red-700">
-            {fullNameErr}
-          </p>
-        ) : null}
+      {/* Ticket Quantity Selector */}
+      <div className="rounded-2xl border border-border-warm bg-surface-muted/50 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <Users className="h-5 w-5 text-amber-accent" aria-hidden="true" />
+            <div>
+              <label
+                htmlFor="tickets_count"
+                className="block text-sm font-semibold text-espresso"
+              >
+                Number of tickets
+              </label>
+              <p className="text-xs text-roast">Book up to 5 seats in one order</p>
+            </div>
+          </div>
+
+          <select
+            id="tickets_count"
+            name="tickets_count"
+            disabled={isSoldOut}
+            value={ticketsCount}
+            onChange={(e) => handleTicketsCountChange(Number(e.target.value))}
+            className="rounded-xl border border-border-warm bg-surface px-4 py-2.5 text-sm font-semibold text-espresso min-h-[44px]"
+          >
+            {ticketOptions.map((n) => (
+              <option key={n} value={n}>
+                {n} {n === 1 ? "ticket" : "tickets"} (₹{ticketPrice * n})
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div>
-          <label htmlFor="phone" className="block text-sm font-semibold text-espresso">
-            Phone (10-digit Indian) <span className="text-red-700" aria-hidden="true">*</span>
-          </label>
-          <input
-            id="phone"
-            name="phone"
-            type="tel"
-            inputMode="numeric"
-            required
-            disabled={isSoldOut}
-            autoComplete="tel-national"
-            enterKeyHint="next"
-            value={values.phone}
-            onChange={(e) => handleChange("phone", e.target.value)}
-            onBlur={() => handleBlur("phone")}
-            aria-invalid={Boolean(phoneErr)}
-            aria-describedby={phoneErr ? "phone-err" : "phone-help"}
-            placeholder="9876543210"
-            className={`${inputBase} ${phoneErr ? "border-red-700" : ""}`}
-          />
-          <p id="phone-help" className="mt-1 text-xs text-roast">
-            Used for event updates and your ticket.
-          </p>
-          {phoneErr ? (
-            <p id="phone-err" className="mt-1 text-xs font-medium text-red-700">
-              {phoneErr}
-            </p>
-          ) : null}
-        </div>
+      {/* Booker Details (Ticket 1) */}
+      <div className="space-y-5">
+        {ticketsCount > 1 ? (
+          <h2 className="font-display text-lg text-espresso border-b border-border-warm pb-2">
+            Guest 1 (Booker)
+          </h2>
+        ) : null}
 
         <div>
-          <label htmlFor="age" className="block text-sm font-semibold text-espresso">
-            Age <span className="text-red-700" aria-hidden="true">*</span>
+          <label htmlFor="full_name" className="block text-sm font-semibold text-espresso">
+            Full name <span className="text-red-700" aria-hidden="true">*</span>
           </label>
           <input
-            id="age"
-            name="age"
+            id="full_name"
+            name="full_name"
+            data-field="full_name"
             type="text"
-            inputMode="numeric"
             required
             disabled={isSoldOut}
+            autoComplete="name"
             enterKeyHint="next"
-            value={values.age}
-            onChange={(e) => handleChange("age", e.target.value)}
-            onBlur={() => handleBlur("age")}
-            aria-invalid={Boolean(ageErr)}
-            aria-describedby={ageErr ? "age-err" : undefined}
-            placeholder="24"
-            className={`${inputBase} ${ageErr ? "border-red-700" : ""}`}
+            value={booker.full_name}
+            onChange={(e) => handleBookerChange("full_name", e.target.value)}
+            onBlur={() => handleBookerBlur("full_name")}
+            aria-invalid={Boolean(fullNameErr)}
+            aria-describedby={fullNameErr ? "full_name-err" : undefined}
+            placeholder="e.g. Fathima Nizar"
+            className={`${inputBase} ${fullNameErr ? "border-red-700" : ""}`}
           />
-          {ageErr ? (
-            <p id="age-err" className="mt-1.5 text-xs font-medium text-red-700">
-              {ageErr}
+          {fullNameErr ? (
+            <p id="full_name-err" className="mt-1.5 text-xs font-medium text-red-700">
+              {fullNameErr}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label htmlFor="phone" className="block text-sm font-semibold text-espresso">
+              Phone (10-digit Indian) <span className="text-red-700" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="phone"
+              name="phone"
+              data-field="phone"
+              type="tel"
+              inputMode="numeric"
+              required
+              disabled={isSoldOut}
+              autoComplete="tel-national"
+              enterKeyHint="next"
+              value={booker.phone}
+              onChange={(e) => handleBookerChange("phone", e.target.value)}
+              onBlur={() => handleBookerBlur("phone")}
+              aria-invalid={Boolean(phoneErr)}
+              aria-describedby={phoneErr ? "phone-err" : "phone-help"}
+              placeholder="9876543210"
+              className={`${inputBase} ${phoneErr ? "border-red-700" : ""}`}
+            />
+            <p id="phone-help" className="mt-1 text-xs text-roast">
+              Used for event updates and your ticket.
+            </p>
+            {phoneErr ? (
+              <p id="phone-err" className="mt-1 text-xs font-medium text-red-700">
+                {phoneErr}
+              </p>
+            ) : null}
+          </div>
+
+          <div>
+            <label htmlFor="age" className="block text-sm font-semibold text-espresso">
+              Age <span className="text-red-700" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="age"
+              name="age"
+              data-field="age"
+              type="text"
+              inputMode="numeric"
+              required
+              disabled={isSoldOut}
+              enterKeyHint="next"
+              value={booker.age}
+              onChange={(e) => handleBookerChange("age", e.target.value)}
+              onBlur={() => handleBookerBlur("age")}
+              aria-invalid={Boolean(ageErr)}
+              aria-describedby={ageErr ? "age-err" : undefined}
+              placeholder="24"
+              className={`${inputBase} ${ageErr ? "border-red-700" : ""}`}
+            />
+            {ageErr ? (
+              <p id="age-err" className="mt-1.5 text-xs font-medium text-red-700">
+                {ageErr}
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="email" className="block text-sm font-semibold text-espresso">
+            Email <span className="text-red-700" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="email"
+            name="email"
+            data-field="email"
+            type="email"
+            required
+            disabled={isSoldOut}
+            autoComplete="email"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="next"
+            value={booker.email}
+            onChange={(e) => handleBookerChange("email", e.target.value)}
+            onBlur={() => handleBookerBlur("email")}
+            aria-invalid={Boolean(emailErr)}
+            aria-describedby={emailErr ? "email-err" : undefined}
+            placeholder="you@example.com"
+            className={`${inputBase} ${emailErr ? "border-red-700" : ""}`}
+          />
+          {emailErr ? (
+            <p id="email-err" className="mt-1.5 text-xs font-medium text-red-700">
+              {emailErr}
+            </p>
+          ) : null}
+        </div>
+
+        <div>
+          <label htmlFor="occupation" className="block text-sm font-semibold text-espresso">
+            Occupation / College <span className="text-red-700" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="occupation"
+            name="occupation"
+            data-field="occupation"
+            type="text"
+            required
+            disabled={isSoldOut}
+            autoComplete="organization"
+            enterKeyHint="next"
+            value={booker.occupation}
+            onChange={(e) => handleBookerChange("occupation", e.target.value)}
+            onBlur={() => handleBookerBlur("occupation")}
+            aria-invalid={Boolean(occupationErr)}
+            aria-describedby={occupationErr ? "occupation-err" : undefined}
+            placeholder="e.g. Software Engineer / NIT Calicut"
+            className={`${inputBase} ${occupationErr ? "border-red-700" : ""}`}
+          />
+          {occupationErr ? (
+            <p id="occupation-err" className="mt-1.5 text-xs font-medium text-red-700">
+              {occupationErr}
+            </p>
+          ) : null}
+        </div>
+
+        <div>
+          <label htmlFor="source" className="block text-sm font-semibold text-espresso">
+            How did you hear about us? <span className="text-red-700" aria-hidden="true">*</span>
+          </label>
+          <select
+            id="source"
+            name="source"
+            data-field="source"
+            required
+            disabled={isSoldOut}
+            value={booker.source}
+            onChange={(e) => handleBookerChange("source", e.target.value)}
+            onBlur={() => handleBookerBlur("source")}
+            aria-invalid={Boolean(sourceErr)}
+            aria-describedby={sourceErr ? "source-err" : undefined}
+            className={`${inputBase} ${sourceErr ? "border-red-700" : ""}`}
+          >
+            <option value="">Select an option</option>
+            {REFERRAL_SOURCES.map((src) => (
+              <option key={src} value={src}>
+                {src}
+              </option>
+            ))}
+          </select>
+          {sourceErr ? (
+            <p id="source-err" className="mt-1.5 text-xs font-medium text-red-700">
+              {sourceErr}
             </p>
           ) : null}
         </div>
       </div>
 
-      <div>
-        <label htmlFor="email" className="block text-sm font-semibold text-espresso">
-          Email <span className="text-red-700" aria-hidden="true">*</span>
-        </label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          required
-          disabled={isSoldOut}
-          autoComplete="email"
-          autoCorrect="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          enterKeyHint="next"
-          value={values.email}
-          onChange={(e) => handleChange("email", e.target.value)}
-          onBlur={() => handleBlur("email")}
-          aria-invalid={Boolean(emailErr)}
-          aria-describedby={emailErr ? "email-err" : undefined}
-          placeholder="you@example.com"
-          className={`${inputBase} ${emailErr ? "border-red-700" : ""}`}
-        />
-        {emailErr ? (
-          <p id="email-err" className="mt-1.5 text-xs font-medium text-red-700">
-            {emailErr}
-          </p>
-        ) : null}
-      </div>
+      {/* Extra Guest Cards */}
+      {guests.slice(0, Math.max(0, ticketsCount - 1)).map((guest, idx) => {
+        const gNameErr = visibleError(`guests.${idx}.full_name`);
+        const gAgeErr = visibleError(`guests.${idx}.age`);
+        const gOccErr = visibleError(`guests.${idx}.occupation`);
+        const gPhoneErr = visibleError(`guests.${idx}.phone`);
+        const gEmailErr = visibleError(`guests.${idx}.email`);
 
-      <div>
-        <label htmlFor="occupation" className="block text-sm font-semibold text-espresso">
-          Occupation / College <span className="text-red-700" aria-hidden="true">*</span>
-        </label>
-        <input
-          id="occupation"
-          name="occupation"
-          type="text"
-          required
-          disabled={isSoldOut}
-          autoComplete="organization"
-          enterKeyHint="next"
-          value={values.occupation}
-          onChange={(e) => handleChange("occupation", e.target.value)}
-          onBlur={() => handleBlur("occupation")}
-          aria-invalid={Boolean(occupationErr)}
-          aria-describedby={occupationErr ? "occupation-err" : undefined}
-          placeholder="e.g. Software Engineer / NIT Calicut"
-          className={`${inputBase} ${occupationErr ? "border-red-700" : ""}`}
-        />
-        {occupationErr ? (
-          <p id="occupation-err" className="mt-1.5 text-xs font-medium text-red-700">
-            {occupationErr}
-          </p>
-        ) : null}
-      </div>
+        return (
+          <div
+            key={idx}
+            className="rounded-2xl border border-border-warm bg-surface-muted/35 p-5 space-y-4"
+          >
+            <h2 className="font-display text-lg text-espresso">
+              Guest {idx + 2}
+            </h2>
 
-      <div>
-        <label htmlFor="source" className="block text-sm font-semibold text-espresso">
-          How did you hear about us? <span className="text-red-700" aria-hidden="true">*</span>
-        </label>
-        <select
-          id="source"
-          name="source"
-          required
-          disabled={isSoldOut}
-          value={values.source}
-          onChange={(e) => handleChange("source", e.target.value)}
-          onBlur={() => handleBlur("source")}
-          aria-invalid={Boolean(sourceErr)}
-          aria-describedby={sourceErr ? "source-err" : undefined}
-          className={`${inputBase} ${sourceErr ? "border-red-700" : ""}`}
-        >
-          <option value="">Select an option</option>
-          {REFERRAL_SOURCES.map((src) => (
-            <option key={src} value={src}>
-              {src}
-            </option>
-          ))}
-        </select>
-        {sourceErr ? (
-          <p id="source-err" className="mt-1.5 text-xs font-medium text-red-700">
-            {sourceErr}
-          </p>
-        ) : null}
-      </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor={`guest-${idx}-name`}
+                  className="block text-sm font-semibold text-espresso"
+                >
+                  Full name <span className="text-red-700" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id={`guest-${idx}-name`}
+                  data-field={`guests.${idx}.full_name`}
+                  type="text"
+                  required
+                  disabled={isSoldOut}
+                  value={guest.full_name}
+                  onChange={(e) =>
+                    handleGuestChange(idx, "full_name", e.target.value)
+                  }
+                  onBlur={() => handleGuestBlur(idx, "full_name")}
+                  aria-invalid={Boolean(gNameErr)}
+                  placeholder="Guest full name"
+                  className={`${inputBase} ${gNameErr ? "border-red-700" : ""}`}
+                />
+                {gNameErr ? (
+                  <p className="mt-1 text-xs font-medium text-red-700">
+                    {gNameErr}
+                  </p>
+                ) : null}
+              </div>
+
+              <div>
+                <label
+                  htmlFor={`guest-${idx}-age`}
+                  className="block text-sm font-semibold text-espresso"
+                >
+                  Age <span className="text-red-700" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id={`guest-${idx}-age`}
+                  data-field={`guests.${idx}.age`}
+                  type="text"
+                  inputMode="numeric"
+                  required
+                  disabled={isSoldOut}
+                  value={guest.age}
+                  onChange={(e) =>
+                    handleGuestChange(idx, "age", e.target.value)
+                  }
+                  onBlur={() => handleGuestBlur(idx, "age")}
+                  aria-invalid={Boolean(gAgeErr)}
+                  placeholder="24"
+                  className={`${inputBase} ${gAgeErr ? "border-red-700" : ""}`}
+                />
+                {gAgeErr ? (
+                  <p className="mt-1 text-xs font-medium text-red-700">
+                    {gAgeErr}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor={`guest-${idx}-occupation`}
+                className="block text-sm font-semibold text-espresso"
+              >
+                Occupation / College <span className="text-red-700" aria-hidden="true">*</span>
+              </label>
+              <input
+                id={`guest-${idx}-occupation`}
+                data-field={`guests.${idx}.occupation`}
+                type="text"
+                required
+                disabled={isSoldOut}
+                value={guest.occupation}
+                onChange={(e) =>
+                  handleGuestChange(idx, "occupation", e.target.value)
+                }
+                onBlur={() => handleGuestBlur(idx, "occupation")}
+                aria-invalid={Boolean(gOccErr)}
+                placeholder="e.g. Designer / Farook College"
+                className={`${inputBase} ${gOccErr ? "border-red-700" : ""}`}
+              />
+              {gOccErr ? (
+                <p className="mt-1 text-xs font-medium text-red-700">
+                  {gOccErr}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor={`guest-${idx}-phone`}
+                  className="block text-sm font-semibold text-espresso"
+                >
+                  Phone <span className="text-xs font-normal text-roast">(optional)</span>
+                </label>
+                <input
+                  id={`guest-${idx}-phone`}
+                  data-field={`guests.${idx}.phone`}
+                  type="tel"
+                  inputMode="numeric"
+                  disabled={isSoldOut}
+                  value={guest.phone}
+                  onChange={(e) =>
+                    handleGuestChange(idx, "phone", e.target.value)
+                  }
+                  onBlur={() => handleGuestBlur(idx, "phone")}
+                  aria-invalid={Boolean(gPhoneErr)}
+                  placeholder="Uses booker's if blank"
+                  className={`${inputBase} ${gPhoneErr ? "border-red-700" : ""}`}
+                />
+                {gPhoneErr ? (
+                  <p className="mt-1 text-xs font-medium text-red-700">
+                    {gPhoneErr}
+                  </p>
+                ) : null}
+              </div>
+
+              <div>
+                <label
+                  htmlFor={`guest-${idx}-email`}
+                  className="block text-sm font-semibold text-espresso"
+                >
+                  Email <span className="text-xs font-normal text-roast">(optional)</span>
+                </label>
+                <input
+                  id={`guest-${idx}-email`}
+                  data-field={`guests.${idx}.email`}
+                  type="email"
+                  disabled={isSoldOut}
+                  value={guest.email}
+                  onChange={(e) =>
+                    handleGuestChange(idx, "email", e.target.value)
+                  }
+                  onBlur={() => handleGuestBlur(idx, "email")}
+                  aria-invalid={Boolean(gEmailErr)}
+                  placeholder="Uses booker's if blank"
+                  className={`${inputBase} ${gEmailErr ? "border-red-700" : ""}`}
+                />
+                {gEmailErr ? (
+                  <p className="mt-1 text-xs font-medium text-red-700">
+                    {gEmailErr}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        );
+      })}
 
       <button
         type="submit"
@@ -403,12 +703,12 @@ export function RegistrationForm({
         {submitting ? (
           <>
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-            <span>Opening checkout…</span>
+            <span>Redirecting to payment…</span>
           </>
         ) : isSoldOut ? (
           <span>Registration closed</span>
         ) : (
-          <span>Pay ₹{ticketPrice}</span>
+          <span>Pay ₹{totalAmount}</span>
         )}
       </button>
     </form>

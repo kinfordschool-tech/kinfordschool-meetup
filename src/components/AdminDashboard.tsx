@@ -45,6 +45,11 @@ function formatDateTime(iso: string | null): string {
   }
 }
 
+function bookingLabel(row: RegistrationRow): string {
+  if ((row.tickets_count ?? 1) <= 1) return "Single";
+  return `Booking of ${row.tickets_count}${row.is_booker ? " (Booker)" : ""}`;
+}
+
 const STATUS_BADGE: Record<RegistrationRow["payment_status"], string> = {
   paid: "bg-emerald-100 text-emerald-900 border-emerald-200",
   pending: "bg-amber-soft text-amber-accent border-amber-accent/25",
@@ -55,6 +60,7 @@ const STATUS_BADGE: Record<RegistrationRow["payment_status"], string> = {
 
 type DeleteTarget =
   | { type: "single"; row: RegistrationRow }
+  | { type: "booking"; bookingId: string; count: number; bookerName: string }
   | { type: "all" };
 
 export function AdminDashboard() {
@@ -173,15 +179,21 @@ export function AdminDashboard() {
         r.full_name.toLowerCase().includes(q) ||
         r.phone.toLowerCase().includes(q) ||
         r.email.toLowerCase().includes(q) ||
+        r.occupation.toLowerCase().includes(q) ||
         (r.ticket_id ?? "").toLowerCase().includes(q) ||
-        r.cashfree_order_id.toLowerCase().includes(q)
+        r.cashfree_order_id.toLowerCase().includes(q) ||
+        (r.booking_id ?? "").toLowerCase().includes(q)
       );
     });
 
     list.sort((a, b) => {
       const diff =
         new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
-      return sortOrder === "newest" ? -diff : diff;
+      if (diff !== 0) return sortOrder === "newest" ? -diff : diff;
+      if (a.booking_id === b.booking_id) {
+        return a.is_booker === b.is_booker ? 0 : a.is_booker ? -1 : 1;
+      }
+      return (a.booking_id || "").localeCompare(b.booking_id || "");
     });
     return list;
   }, [registrations, search, statusFilter, sortOrder]);
@@ -287,9 +299,7 @@ export function AdminDashboard() {
         return;
       }
 
-      setRegistrations((prev) =>
-        prev.map((r) => (r.id === selected.id ? data.registration : r))
-      );
+      await fetchRegistrations();
       setSelected(data.registration);
       setPendingAction(null);
       toast({
@@ -332,6 +342,33 @@ export function AdminDashboard() {
           variant: "success",
           title: `Deleted ${data.deletedCount ?? 0} registration(s)`,
         });
+      } else if (deleteTarget.type === "booking") {
+        const res = await fetch(
+          `/api/admin/registrations?booking_id=${encodeURIComponent(
+            deleteTarget.bookingId
+          )}`,
+          { method: "DELETE" }
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          toast({
+            variant: "error",
+            title: "Delete failed",
+            description: data?.error,
+          });
+          return;
+        }
+        setRegistrations((prev) =>
+          prev.filter((r) => r.booking_id !== deleteTarget.bookingId)
+        );
+        if (selected?.booking_id === deleteTarget.bookingId) {
+          closeDetail();
+        }
+        closeDeleteConfirm();
+        toast({
+          variant: "success",
+          title: `Deleted booking (${data.deletedCount ?? 0} attendee(s))`,
+        });
       } else {
         const targetId = deleteTarget.row.id;
         const res = await fetch(`/api/admin/registrations/${targetId}`, {
@@ -364,9 +401,13 @@ export function AdminDashboard() {
   }
 
   async function copyPaidWhatsAppNumbers() {
-    const paidNumbers = registrations
-      .filter((r) => r.payment_status === "paid")
-      .map((r) => `+91${r.phone}`);
+    const paidNumbers = Array.from(
+      new Set(
+        registrations
+          .filter((r) => r.payment_status === "paid")
+          .map((r) => `+91${r.phone}`)
+      )
+    );
 
     if (paidNumbers.length === 0) {
       toast({
@@ -380,7 +421,7 @@ export function AdminDashboard() {
       await navigator.clipboard.writeText(paidNumbers.join("\n"));
       toast({
         variant: "success",
-        title: `Copied ${paidNumbers.length} WhatsApp number(s)`,
+        title: `Copied ${paidNumbers.length} unique WhatsApp number(s)`,
       });
     } catch {
       toast({
@@ -397,20 +438,17 @@ export function AdminDashboard() {
 
     const headers = [
       "Ticket ID",
-      "Registration ID",
-      "Created At",
-      "Full Name",
-      "Phone",
-      "Email",
+      "Booking",
+      "Name",
       "Age",
       "Occupation / College",
+      "Phone",
+      "Email",
       "Source",
       "Amount (INR)",
-      "Tier",
-      "Order ID",
       "Status",
+      "Order ID",
       "Paid At",
-      "Email Sent At",
     ];
 
     const lines = [
@@ -418,20 +456,17 @@ export function AdminDashboard() {
       ...rows.map((r) =>
         [
           r.ticket_id ?? "",
-          r.id,
-          r.created_at,
+          bookingLabel(r),
           r.full_name,
-          r.phone,
-          r.email,
           r.age,
           r.occupation,
+          r.phone,
+          r.email,
           r.source,
           r.amount,
-          r.price_tier,
-          r.cashfree_order_id,
           r.payment_status,
+          r.cashfree_order_id,
           r.paid_at ?? "",
-          r.email_sent_at ?? "",
         ]
           .map(csvEscape)
           .join(",")
@@ -483,10 +518,10 @@ export function AdminDashboard() {
           "Ticket ID",
           "Name",
           "Age",
+          "Occupation / College",
           "Phone",
           "Email",
-          "Occupation / College",
-          "How They Heard",
+          "Booking",
           "Paid Date",
         ],
       ],
@@ -494,10 +529,10 @@ export function AdminDashboard() {
         r.ticket_id ?? "—",
         r.full_name,
         String(r.age),
+        r.occupation,
         r.phone,
         r.email,
-        r.occupation,
-        r.source,
+        bookingLabel(r),
         formatDateTime(r.paid_at ?? r.created_at),
       ]),
       styles: {
@@ -688,7 +723,7 @@ export function AdminDashboard() {
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search name, phone, email, or ticket ID…"
+                  placeholder="Search name, phone, email, college, or ticket ID…"
                   aria-label="Search registrations"
                   className="w-full rounded-xl border border-border-warm bg-background py-2.5 pl-10 pr-4 text-sm text-espresso focus:border-amber-accent focus:outline-2 focus:outline-amber-accent/30"
                 />
@@ -776,11 +811,11 @@ export function AdminDashboard() {
                 <tr>
                   <th className="px-4 py-3.5">Ticket</th>
                   <th className="px-4 py-3.5">Attendee</th>
+                  <th className="px-4 py-3.5">Booking</th>
                   <th className="px-4 py-3.5">Contact</th>
                   <th className="px-4 py-3.5">WhatsApp</th>
                   <th className="px-4 py-3.5">Amount</th>
                   <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5">Email</th>
                   <th className="px-4 py-3.5">Created</th>
                   <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
@@ -799,76 +834,95 @@ export function AdminDashboard() {
                     </td>
                   </tr>
                 ) : (
-                  filtered.map((row) => (
-                    <tr
-                      key={row.id}
-                      onClick={() => openDetail(row)}
-                      className="cursor-pointer transition-colors hover:bg-surface-muted/50"
-                    >
-                      <td className="px-4 py-3.5 font-mono text-xs font-semibold text-espresso whitespace-nowrap">
-                        {row.ticket_id || "—"}
-                      </td>
-                      <td className="px-4 py-3.5 font-semibold text-espresso whitespace-nowrap">
-                        {row.full_name}
-                        <span className="ml-2 text-xs font-normal text-roast">
-                          ({row.age})
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <div className="font-mono text-xs text-espresso">
-                          {row.phone}
-                        </div>
-                        <div className="text-xs text-roast">{row.email}</div>
-                      </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <a
-                          href={`https://wa.me/91${row.phone}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
-                        >
-                          <MessageCircle className="h-3 w-3" aria-hidden="true" />
-                          <span>WhatsApp</span>
-                        </a>
-                      </td>
-                      <td className="px-4 py-3.5 font-mono font-semibold text-espresso whitespace-nowrap">
-                        ₹{row.amount}
-                      </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <span
-                          className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${
-                            STATUS_BADGE[row.payment_status]
-                          }`}
-                        >
-                          {row.payment_status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-roast whitespace-nowrap">
-                        {row.payment_status === "paid"
-                          ? row.email_sent_at
-                            ? "Sent"
-                            : "Pending / Failed"
-                          : "—"}
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-roast whitespace-nowrap">
-                        {formatDateTime(row.created_at)}
-                      </td>
-                      <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openDeleteConfirm({ type: "single", row });
-                          }}
-                          aria-label={`Delete registration for ${row.full_name}`}
-                          className="inline-flex items-center justify-center rounded-lg p-1.5 text-red-700 hover:bg-red-50"
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))
+                  filtered.map((row) => {
+                    const isGroup = (row.tickets_count ?? 1) > 1;
+                    return (
+                      <tr
+                        key={row.id}
+                        onClick={() => openDetail(row)}
+                        className={`cursor-pointer transition-colors hover:bg-surface-muted/50 ${
+                          isGroup ? "bg-amber-soft/15" : ""
+                        }`}
+                      >
+                        <td className="px-4 py-3.5 font-mono text-xs font-semibold text-espresso whitespace-nowrap">
+                          {row.ticket_id || "—"}
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <div className="font-semibold text-espresso">
+                            {row.full_name}
+                            <span className="ml-2 text-xs font-normal text-roast">
+                              ({row.age})
+                            </span>
+                          </div>
+                          <div className="text-xs text-roast truncate max-w-[180px]">
+                            {row.occupation}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          {isGroup ? (
+                            <div className="flex flex-wrap items-center gap-1">
+                              <span className="inline-flex rounded-full border border-amber-accent/30 bg-amber-soft px-2 py-0.5 text-[11px] font-semibold text-amber-accent">
+                                Booking of {row.tickets_count}
+                              </span>
+                              {row.is_booker ? (
+                                <span className="inline-flex rounded-full bg-espresso px-2 py-0.5 text-[10px] font-semibold text-white">
+                                  Booker
+                                </span>
+                              ) : null}
+                            </div>
+                          ) : (
+                            <span className="text-xs text-roast">Single</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <div className="font-mono text-xs text-espresso">
+                            {row.phone}
+                          </div>
+                          <div className="text-xs text-roast">{row.email}</div>
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <a
+                            href={`https://wa.me/91${row.phone}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
+                          >
+                            <MessageCircle className="h-3 w-3" aria-hidden="true" />
+                            <span>WhatsApp</span>
+                          </a>
+                        </td>
+                        <td className="px-4 py-3.5 font-mono font-semibold text-espresso whitespace-nowrap">
+                          ₹{row.amount}
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <span
+                            className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${
+                              STATUS_BADGE[row.payment_status]
+                            }`}
+                          >
+                            {row.payment_status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 text-xs text-roast whitespace-nowrap">
+                          {formatDateTime(row.created_at)}
+                        </td>
+                        <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openDeleteConfirm({ type: "single", row });
+                            }}
+                            aria-label={`Delete registration for ${row.full_name}`}
+                            className="inline-flex items-center justify-center rounded-lg p-1.5 text-red-700 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -891,7 +945,7 @@ export function AdminDashboard() {
             <div className="flex items-start justify-between gap-4 border-b border-border-warm pb-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-amber-accent">
-                  Registration Details
+                  Registration Details · {bookingLabel(selected)}
                 </p>
                 <h1
                   id="detail-dialog-title"
@@ -944,7 +998,7 @@ export function AdminDashboard() {
                 <dd className="font-semibold">{selected.source}</dd>
               </div>
               <div>
-                <dt className="text-xs text-roast">Amount &amp; Tier</dt>
+                <dt className="text-xs text-roast">Ticket Price</dt>
                 <dd className="font-semibold">
                   ₹{selected.amount} ({selected.price_tier})
                 </dd>
@@ -967,13 +1021,13 @@ export function AdminDashboard() {
               </div>
             </dl>
 
-            {/* Manual Override Actions with Confirmation */}
+            {/* Manual Override & Delete Actions */}
             <div className="mt-6 border-t border-border-warm pt-5">
               {pendingAction ? (
                 <div className="rounded-2xl border border-amber-accent/30 bg-amber-soft/50 p-4">
                   <p className="text-sm font-semibold text-espresso">
                     {pendingAction === "mark_paid"
-                      ? "Confirm marking this registration as PAID (assigns ticket ID and sends invite email)?"
+                      ? "Confirm marking this booking as PAID (assigns ticket IDs and sends invite email)?"
                       : "Confirm cancelling this registration (marks as failed)?"}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -1029,6 +1083,23 @@ export function AdminDashboard() {
                       <span>Mark Cancelled</span>
                     </button>
                   ) : null}
+                  {(selected.tickets_count ?? 1) > 1 ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openDeleteConfirm({
+                          type: "booking",
+                          bookingId: selected.booking_id,
+                          count: selected.tickets_count,
+                          bookerName: selected.full_name,
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-4 py-2 text-xs font-semibold text-red-800 hover:bg-red-100"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Delete whole booking ({selected.tickets_count})</span>
+                    </button>
+                  ) : null}
                 </div>
               )}
             </div>
@@ -1056,6 +1127,8 @@ export function AdminDashboard() {
                 >
                   {deleteTarget.type === "all"
                     ? "Delete all registrations?"
+                    : deleteTarget.type === "booking"
+                    ? `Delete booking of ${deleteTarget.count}?`
                     : `Delete ${deleteTarget.row.full_name}?`}
                 </h1>
               </div>
@@ -1075,6 +1148,8 @@ export function AdminDashboard() {
                   This action cannot be undone.{" "}
                   {deleteTarget.type === "all"
                     ? "Every registration, including paid records and ticket IDs, will be permanently lost."
+                    : deleteTarget.type === "booking"
+                    ? `All ${deleteTarget.count} attendee rows in this booking will be permanently deleted.`
                     : deleteTarget.row.payment_status === "paid"
                     ? "This is a PAID registration. Its record and ticket ID will be permanently lost."
                     : "This registration record will be permanently deleted."}

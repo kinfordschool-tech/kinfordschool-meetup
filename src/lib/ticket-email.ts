@@ -20,11 +20,16 @@ const INLINE_LOGO_SVG = `<svg width="44" height="44" viewBox="0 0 64 64" fill="n
   <path d="M14 51.5H46" stroke="#FAF6F0" stroke-opacity="0.88" stroke-width="2" stroke-linecap="round"/>
 </svg>`;
 
-export async function sendTicketEmailIfNeeded(
-  registration: RegistrationRow,
+export async function sendBookingInviteEmailIfNeeded(
+  rows: RegistrationRow[],
   options?: { forceResend?: boolean }
 ): Promise<{ sent: boolean; error?: string }> {
-  if (!options?.forceResend && registration.email_sent_at) {
+  if (!rows || rows.length === 0) {
+    return { sent: false, error: "No registration rows" };
+  }
+
+  const booker = rows.find((r) => r.is_booker) ?? rows[0];
+  if (!options?.forceResend && booker.email_sent_at) {
     return { sent: true };
   }
 
@@ -34,7 +39,7 @@ export async function sendTicketEmailIfNeeded(
     return { sent: false, error: "RESEND_API_KEY not configured" };
   }
 
-  if (!registration.ticket_id) {
+  if (rows.some((r) => !r.ticket_id)) {
     return { sent: false, error: "Missing ticket_id" };
   }
 
@@ -45,17 +50,33 @@ export async function sendTicketEmailIfNeeded(
     process.env.EMAIL_REPLY_TO || EVENT_CONFIG.CONTACT_EMAIL;
 
   const firstName =
-    registration.full_name.trim().split(/\s+/)[0] || registration.full_name;
+    booker.full_name.trim().split(/\s+/)[0] || booker.full_name;
   const safeFirstName = escapeHtml(firstName);
-  const safePhone = escapeHtml(registration.phone);
-  const safeTicket = escapeHtml(registration.ticket_id);
+  const safePhone = escapeHtml(booker.phone);
+  const totalTickets = rows.length;
+  const totalAmount = rows.reduce((sum, r) => sum + r.amount, 0);
+
+  const ticketLinesText = rows
+    .map((r) => `- ${r.full_name}: ${r.ticket_id}`)
+    .join("\n");
+
+  const ticketItemsHtml = rows
+    .map(
+      (r) =>
+        `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #E6DACB;">
+          <span style="font-size:14px; font-weight:600; color:#2C1810;">${escapeHtml(r.full_name)}</span>
+          <strong style="font-family:monospace; font-size:15px; color:#2C1810;">${escapeHtml(r.ticket_id || "")}</strong>
+        </div>`
+    )
+    .join("");
 
   const text = [
     `Hi ${firstName},`,
     `You're invited to Coffee Meetup Calicut.`,
     `Sunday, 13 December 2026, 10:00 AM to 12:30 PM.`,
-    `The venue will be shared to your WhatsApp (${registration.phone}).`,
-    `Ticket ID: ${registration.ticket_id}`,
+    `The venue will be shared to your WhatsApp (${booker.phone}).`,
+    `Tickets (${totalTickets}) | Total Paid: ₹${totalAmount}:`,
+    ticketLinesText,
     `Organised by Kinford School of Guidance.`,
     `Questions? WhatsApp +91 96563 24645.`,
   ].join("\n");
@@ -78,8 +99,10 @@ export async function sendTicketEmailIfNeeded(
           <p style="margin:0 0 16px;">The venue will be shared to your WhatsApp (${safePhone}).</p>
 
           <div style="background:#FAF6F0; border:1px solid #E6DACB; border-radius:12px; padding:14px 18px; margin-bottom:18px;">
-            <span style="font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#6B4E3D;">Ticket ID</span><br/>
-            <strong style="font-family:monospace; font-size:20px; color:#2C1810;">${safeTicket}</strong>
+            <p style="margin:0 0 8px; font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#6B4E3D;">
+              ${totalTickets} ${totalTickets === 1 ? "Ticket" : "Tickets"} · Total Paid: ₹${totalAmount}
+            </p>
+            ${ticketItemsHtml}
           </div>
 
           <p style="margin:0 0 6px; font-size:14px; color:#6B4E3D;">Organised by Kinford School of Guidance.</p>
@@ -93,7 +116,7 @@ export async function sendTicketEmailIfNeeded(
     const resend = new Resend(apiKey);
     const { error } = await resend.emails.send({
       from,
-      to: registration.email,
+      to: booker.email,
       replyTo,
       subject: "You're invited | Coffee Meetup Calicut",
       text,
@@ -106,10 +129,11 @@ export async function sendTicketEmailIfNeeded(
     }
 
     const supabase = getSupabaseAdmin();
+    const sentAt = new Date().toISOString();
     await supabase
       .from("registrations")
-      .update({ email_sent_at: new Date().toISOString() })
-      .eq("id", registration.id);
+      .update({ email_sent_at: sentAt })
+      .eq("booking_id", booker.booking_id);
 
     return { sent: true };
   } catch (err) {
@@ -119,4 +143,20 @@ export async function sendTicketEmailIfNeeded(
       error: err instanceof Error ? err.message : "Unknown email error",
     };
   }
+}
+
+export async function sendTicketEmailIfNeeded(
+  registration: RegistrationRow,
+  options?: { forceResend?: boolean }
+): Promise<{ sent: boolean; error?: string }> {
+  const supabase = getSupabaseAdmin();
+  const { data } = await supabase
+    .from("registrations")
+    .select("*")
+    .eq("booking_id", registration.booking_id)
+    .order("is_booker", { ascending: false })
+    .order("created_at", { ascending: true });
+
+  const rows = (data as RegistrationRow[] | null) ?? [registration];
+  return sendBookingInviteEmailIfNeeded(rows, options);
 }

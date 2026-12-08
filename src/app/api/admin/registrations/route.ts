@@ -26,7 +26,6 @@ export async function GET() {
 
   const supabase = getSupabaseAdmin();
 
-  // Expire stale pending holds before returning dashboard data
   await supabase
     .from("registrations")
     .update({ payment_status: "expired" })
@@ -36,7 +35,9 @@ export async function GET() {
   const { data, error } = await supabase
     .from("registrations")
     .select("*")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("booking_id", { ascending: true })
+    .order("is_booker", { ascending: false });
 
   if (error) {
     console.error("Admin registrations fetch error:", error);
@@ -52,7 +53,7 @@ export async function GET() {
   });
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -64,7 +65,35 @@ export async function DELETE() {
     );
   }
 
+  const { searchParams } = new URL(request.url);
+  const bookingId = searchParams.get("booking_id");
   const supabase = getSupabaseAdmin();
+
+  if (bookingId) {
+    const { data: deletedRows, error } = await supabase
+      .from("registrations")
+      .delete()
+      .eq("booking_id", bookingId)
+      .select("id, ticket_id, full_name, payment_status");
+
+    if (error) {
+      console.error("[ADMIN DELETE BOOKING] Failed:", { bookingId, error });
+      return NextResponse.json(
+        { error: "Failed to delete booking." },
+        { status: 500 }
+      );
+    }
+
+    const count = deletedRows?.length ?? 0;
+    console.warn("[ADMIN DELETE BOOKING] Deleted booking", {
+      bookingId,
+      deletedCount: count,
+      timestamp: new Date().toISOString(),
+    });
+
+    return NextResponse.json({ ok: true, deletedCount: count, bookingId });
+  }
+
   const { data: deletedRows, error } = await supabase
     .from("registrations")
     .delete()

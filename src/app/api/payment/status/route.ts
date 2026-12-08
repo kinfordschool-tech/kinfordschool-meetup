@@ -6,7 +6,7 @@ import {
   isSupabaseConfigured,
   type RegistrationRow,
 } from "@/lib/supabase";
-import { sendTicketEmailIfNeeded } from "@/lib/ticket-email";
+import { sendBookingInviteEmailIfNeeded } from "@/lib/ticket-email";
 
 export const dynamic = "force-dynamic";
 
@@ -30,19 +30,21 @@ export async function GET(request: Request) {
     .from("registrations")
     .select("*")
     .eq("cashfree_order_id", orderId)
-    .maybeSingle();
+    .order("is_booker", { ascending: false })
+    .order("created_at", { ascending: true });
 
   if (error) {
     return NextResponse.json({ error: "Database error" }, { status: 500 });
   }
 
-  if (!data) {
+  if (!data || data.length === 0) {
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
   }
 
-  let reg = data as RegistrationRow;
+  let rows = data as RegistrationRow[];
+  const currentStatus = rows[0].payment_status;
 
-  if (reg.payment_status !== "paid" && reg.payment_status !== "needs_refund") {
+  if (currentStatus !== "paid" && currentStatus !== "needs_refund") {
     const cfOrder = await fetchCashfreeOrder(orderId);
     if (cfOrder?.order_status === "PAID") {
       const { data: confirmedRows } = await supabase.rpc(
@@ -53,35 +55,41 @@ export async function GET(request: Request) {
         }
       );
       if (Array.isArray(confirmedRows) && confirmedRows.length > 0) {
-        reg = confirmedRows[0] as RegistrationRow;
-        if (reg.payment_status === "paid") {
-          await sendTicketEmailIfNeeded(reg);
+        rows = confirmedRows as RegistrationRow[];
+        if (rows[0].payment_status === "paid") {
+          await sendBookingInviteEmailIfNeeded(rows);
         }
       }
     } else if (
       cfOrder &&
       (cfOrder.order_status === "EXPIRED" ||
         cfOrder.order_status === "TERMINATED") &&
-      reg.payment_status === "pending"
+      currentStatus === "pending"
     ) {
       await supabase
         .from("registrations")
         .update({ payment_status: "failed" })
-        .eq("id", reg.id)
+        .eq("cashfree_order_id", orderId)
         .eq("payment_status", "pending");
-      reg.payment_status = "failed";
+
+      rows = rows.map((r) => ({ ...r, payment_status: "failed" }));
     }
   }
 
+  const booker = rows.find((r) => r.is_booker) ?? rows[0];
+  const totalAmount = rows.reduce((sum, r) => sum + r.amount, 0);
+
   return NextResponse.json(
     {
-      status: reg.payment_status,
-      order_id: reg.cashfree_order_id,
-      full_name: reg.full_name,
-      email: reg.email,
-      ticket_id: reg.ticket_id,
-      amount: reg.amount,
-      price_tier: reg.price_tier,
+      status: booker.payment_status,
+      order_id: booker.cashfree_order_id,
+      email: booker.email,
+      tickets_count: rows.length,
+      total_amount: totalAmount,
+      tickets: rows.map((r) => ({
+        full_name: r.full_name,
+        ticket_id: r.ticket_id,
+      })),
     },
     {
       headers: { "Cache-Control": "no-store, max-age=0" },

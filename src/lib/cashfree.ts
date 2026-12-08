@@ -46,8 +46,9 @@ export interface CashfreeOrderResponse {
 export async function createCashfreeOrder(
   params: CreateCashfreeOrderParams
 ): Promise<CashfreeOrderResponse> {
-  const siteUrl =
+  const rawSiteUrl =
     process.env.NEXT_PUBLIC_SITE_URL || `https://${EVENT_CONFIG.SITE_DOMAIN}`;
+  const siteUrl = rawSiteUrl.replace(/\/+$/, "");
 
   const orderExpiryTime = new Date(Date.now() + 20 * 60 * 1000).toISOString();
 

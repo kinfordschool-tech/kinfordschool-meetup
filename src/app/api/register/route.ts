@@ -71,25 +71,52 @@ export async function POST(request: Request) {
     }
 
     const input = parsed.data;
+    const expectedExtraGuests = input.tickets_count - 1;
+    if (input.guests.length !== expectedExtraGuests) {
+      return NextResponse.json(
+        {
+          error: `Please fill in details for all ${input.tickets_count} ticket(s).`,
+        },
+        { status: 400 }
+      );
+    }
+
+    // Build ordered attendee array: index 0 is booker, rest are extra guests
+    const allAttendees = [
+      {
+        full_name: input.full_name,
+        age: input.age,
+        occupation: input.occupation,
+        phone: input.phone,
+        email: input.email,
+      },
+      ...input.guests.map((g) => ({
+        full_name: g.full_name,
+        age: g.age,
+        occupation: g.occupation,
+        phone: g.phone || input.phone,
+        email: g.email || input.email,
+      })),
+    ];
+
     // Price & tier ALWAYS come from the database settings on the server, never from the client
     const pricing = await getTicketPricing();
-    const amount = pricing.price;
+    const unitAmount = pricing.price;
+    const totalAmount = unitAmount * allAttendees.length;
     const priceTier = pricing.priceTier;
     const orderId = `cmc_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
 
     const supabase = getSupabaseAdmin();
     const { data: reserveRows, error: reserveError } = await supabase.rpc(
-      "reserve_registration_seat",
+      "reserve_booking_seats",
       {
-        p_full_name: input.full_name,
-        p_phone: input.phone,
-        p_email: input.email,
-        p_age: input.age,
-        p_occupation: input.occupation,
+        p_booker_phone: input.phone,
+        p_booker_email: input.email,
         p_source: input.source,
-        p_amount: amount,
+        p_unit_amount: unitAmount,
         p_price_tier: priceTier,
         p_cashfree_order_id: orderId,
+        p_guests: allAttendees,
         p_max_seats: EVENT_CONFIG.MAX_SEATS,
         p_hold_minutes: EVENT_CONFIG.PENDING_HOLD_MINUTES,
       }
@@ -111,7 +138,7 @@ export async function POST(request: Request) {
 
     if (!Array.isArray(reserveRows) || reserveRows.length === 0) {
       console.error("[/api/register] internal_code=db_unreachable", {
-        message: "reserve_registration_seat returned empty result",
+        message: "reserve_booking_seats returned empty result",
       });
       return NextResponse.json(
         { error: "Unable to reserve a seat right now. Please try again." },
@@ -122,17 +149,35 @@ export async function POST(request: Request) {
     const reservation = reserveRows[0] as {
       ok: boolean;
       reason: string;
-      registration_id: string | null;
+      booking_id: string | null;
       expires_at: string | null;
+      seats_left: number;
     };
 
-    if (!reservation.ok || !reservation.registration_id || !reservation.expires_at) {
+    if (!reservation.ok || !reservation.booking_id || !reservation.expires_at) {
       if (reservation.reason === "DUPLICATE_PHONE") {
         console.warn("[/api/register] internal_code=duplicate_phone", {
           orderId,
         });
         return NextResponse.json(
           { error: "This number is already registered" },
+          { status: 409 }
+        );
+      }
+
+      if (reservation.reason === "INSUFFICIENT_SEATS") {
+        console.warn("[/api/register] internal_code=seats_full", {
+          reason: reservation.reason,
+          requested: allAttendees.length,
+          seatsLeft: reservation.seats_left,
+        });
+        return NextResponse.json(
+          {
+            error:
+              reservation.seats_left > 0
+                ? `Only ${reservation.seats_left} seat(s) available right now. Please reduce the number of tickets.`
+                : "Sorry, all 30 seats are taken",
+          },
           { status: 409 }
         );
       }
@@ -149,8 +194,8 @@ export async function POST(request: Request) {
     try {
       const cfOrder = await createCashfreeOrder({
         orderId,
-        amount,
-        customerId: reservation.registration_id,
+        amount: totalAmount,
+        customerId: reservation.booking_id,
         customerName: input.full_name,
         customerEmail: input.email,
         customerPhone: input.phone,
@@ -160,7 +205,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         order_id: cfOrder.order_id,
         payment_session_id: cfOrder.payment_session_id,
-        registration_id: reservation.registration_id,
+        booking_id: reservation.booking_id,
       });
     } catch (cfErr) {
       console.error("[/api/register] internal_code=cashfree_failed", {
@@ -171,7 +216,7 @@ export async function POST(request: Request) {
       await supabase
         .from("registrations")
         .update({ payment_status: "failed" })
-        .eq("id", reservation.registration_id)
+        .eq("cashfree_order_id", orderId)
         .eq("payment_status", "pending");
 
       return NextResponse.json(

@@ -11,6 +11,11 @@ import {
 } from "lucide-react";
 import { EVENT_CONFIG } from "@/lib/config";
 
+export interface TicketSummary {
+  full_name: string;
+  ticket_id: string | null;
+}
+
 export interface PaymentStatusData {
   status:
     | "pending"
@@ -20,11 +25,10 @@ export interface PaymentStatusData {
     | "needs_refund"
     | "not_found";
   order_id?: string;
-  full_name?: string;
   email?: string;
-  ticket_id?: string | null;
-  amount?: number;
-  price_tier?: "early_bird" | "regular";
+  tickets_count?: number;
+  total_amount?: number;
+  tickets?: TicketSummary[];
 }
 
 interface PaymentStatusViewProps {
@@ -38,7 +42,7 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
   useEffect(() => {
     if (data.status === "paid") {
       try {
-        sessionStorage.removeItem("cmc_register_draft");
+        sessionStorage.removeItem("cmc_register_draft_v2");
       } catch {
         // Ignore
       }
@@ -84,6 +88,10 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
   }, [data.status, data.order_id, timedOut]);
 
   if (data.status === "paid") {
+    const tickets = data.tickets ?? [];
+    const count = data.tickets_count ?? tickets.length;
+    const total = data.total_amount ?? 0;
+
     return (
       <div className="rounded-3xl border border-emerald-700/20 bg-surface p-6 sm:p-10 shadow-md text-center">
         <div className="flex flex-col items-center">
@@ -116,22 +124,37 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
             Payment confirmed
           </h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-roast">
-            You&apos;re invited to Coffee Meetup Calicut. Your invite has been
-            sent to <strong className="text-espresso">{data.email}</strong>. The
-            venue will be shared to your WhatsApp.
+            Your invite has been sent to your email, venue will be shared on
+            WhatsApp.
           </p>
         </div>
 
-        <div className="mx-auto mt-7 inline-flex items-center gap-3 rounded-2xl border border-border-warm bg-espresso px-6 py-4 text-background shadow-sm">
-          <Ticket className="h-5 w-5 text-amber-bright" aria-hidden="true" />
-          <div className="text-left">
-            <p className="text-[11px] uppercase tracking-wider text-amber-soft">
-              Ticket ID
-            </p>
-            <p className="font-mono text-lg font-bold text-white">
-              {data.ticket_id || "KCM-0001"}
-            </p>
+        <div className="mx-auto mt-7 max-w-md rounded-2xl border border-border-warm bg-espresso p-5 text-left text-background shadow-sm">
+          <div className="flex items-center justify-between border-b border-white/15 pb-3 text-xs uppercase tracking-wider text-amber-soft">
+            <span className="flex items-center gap-1.5">
+              <Ticket className="h-3.5 w-3.5 text-amber-bright" aria-hidden="true" />
+              <span>
+                {count} {count === 1 ? "Ticket" : "Tickets"}
+              </span>
+            </span>
+            <span className="font-mono font-bold text-white">
+              Total Paid: ₹{total}
+            </span>
           </div>
+
+          <ul className="mt-3 divide-y divide-white/10">
+            {tickets.map((t, i) => (
+              <li
+                key={t.ticket_id ?? i}
+                className="flex items-center justify-between gap-4 py-2.5 text-sm"
+              >
+                <span className="font-medium text-white">{t.full_name}</span>
+                <span className="font-mono font-bold text-amber-soft">
+                  {t.ticket_id || "KCM-0001"}
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
 
         <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -166,9 +189,9 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
         </h1>
         <p className="mt-3 max-w-md mx-auto text-sm leading-relaxed text-roast">
           We received your payment, but all {EVENT_CONFIG.MAX_SEATS} seats were
-          taken while checkout was completing. Your registration has been flagged
-          for a full refund. Please message us on WhatsApp so we can process it
-          right away.
+          taken while checkout was completing. Your booking has been flagged for
+          a full refund. Please message us on WhatsApp so we can process it right
+          away.
         </p>
 
         <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -210,12 +233,12 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
         <XCircle className="h-9 w-9" aria-hidden="true" />
       </span>
       <h1 className="mt-5 font-display text-3xl text-espresso">
-        Payment not received
+        Payment not received. Your seat is not confirmed.
       </h1>
       <p className="mt-3 max-w-md mx-auto text-sm leading-relaxed text-roast">
-        Your seat is not confirmed yet. If money was deducted from your account,
-        your bank usually returns it within a few working days. You can try
-        again below, or message us on WhatsApp.
+        If money was deducted from your account, your bank usually returns it
+        within a few working days. You can try again below, or message us on
+        WhatsApp.
       </p>
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">

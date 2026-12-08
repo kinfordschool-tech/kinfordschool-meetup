@@ -3,6 +3,9 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 export interface RegistrationRow {
   id: string;
   created_at: string;
+  booking_id: string;
+  tickets_count: number;
+  is_booker: boolean;
   full_name: string;
   phone: string;
   email: string;
