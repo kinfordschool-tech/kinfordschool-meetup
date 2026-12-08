@@ -94,7 +94,7 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/refund-policy" className="hover:text-white hover:underline underline-offset-4">
+                <Link href="/refunds" className="hover:text-white hover:underline underline-offset-4">
                   Refund Policy
                 </Link>
               </li>

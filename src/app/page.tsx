@@ -129,6 +129,9 @@ export default async function HomePage() {
                       <span className="font-display text-3xl text-espresso">
                         ₹{currentPrice}
                       </span>
+                      <span className="text-xs font-semibold uppercase tracking-wide text-roast">
+                        INR
+                      </span>
                       {EVENT_CONFIG.EARLY_BIRD_ACTIVE ? (
                         <span className="font-display text-lg text-roast/70 line-through">
                           ₹{EVENT_CONFIG.REGULAR_PRICE}
@@ -365,7 +368,7 @@ export default async function HomePage() {
                 You get a full refund if you cancel at least 48 hours before the
                 event, or if the organisers cancel. Read the full terms on our{" "}
                 <Link
-                  href="/refund-policy"
+                  href="/refunds"
                   className="font-semibold text-espresso underline underline-offset-4 hover:text-amber-accent"
                 >
                   Refund Policy page

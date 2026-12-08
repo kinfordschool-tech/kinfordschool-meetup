@@ -12,6 +12,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${siteUrl}/contact`, lastModified: now, priority: 0.6 },
     { url: `${siteUrl}/terms`, lastModified: now, priority: 0.4 },
     { url: `${siteUrl}/privacy`, lastModified: now, priority: 0.4 },
-    { url: `${siteUrl}/refund-policy`, lastModified: now, priority: 0.4 },
+    { url: `${siteUrl}/refunds`, lastModified: now, priority: 0.4 },
   ];
 }
