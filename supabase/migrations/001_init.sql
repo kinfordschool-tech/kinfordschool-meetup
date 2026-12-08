@@ -85,7 +85,7 @@ create or replace function public.reserve_registration_seat(
   p_price_tier text,
   p_cashfree_order_id text,
   p_max_seats integer default 30,
-  p_hold_minutes integer default 10
+  p_hold_minutes integer default 20
 )
 returns table (
   ok boolean,
@@ -99,6 +99,7 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+#variable_conflict use_column
 declare
   v_paid integer;
   v_pending integer;
@@ -110,23 +111,23 @@ begin
 
   update public.registrations
   set payment_status = 'expired'
-  where payment_status = 'pending'
-    and expires_at <= now();
+  where public.registrations.payment_status = 'pending'
+    and public.registrations.expires_at <= now();
 
   -- Duplicate phone check across paid or active pending registrations
   select exists (
     select 1
     from public.registrations
-    where phone = p_phone
+    where public.registrations.phone = p_phone
       and (
-        payment_status = 'paid'
-        or (payment_status = 'pending' and expires_at > now())
+        public.registrations.payment_status = 'paid'
+        or (public.registrations.payment_status = 'pending' and public.registrations.expires_at > now())
       )
   ) into v_duplicate;
 
   select
-    count(*) filter (where payment_status = 'paid')::integer,
-    count(*) filter (where payment_status = 'pending' and expires_at > now())::integer
+    coalesce(count(*) filter (where public.registrations.payment_status = 'paid'), 0)::integer,
+    coalesce(count(*) filter (where public.registrations.payment_status = 'pending' and public.registrations.expires_at > now()), 0)::integer
   into v_paid, v_pending
   from public.registrations;
 

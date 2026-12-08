@@ -1,4 +1,4 @@
--- Migration 004: 20-minute seat hold and 'needs_refund' status for late payments after seat cap
+-- Migration 004: 20-minute seat hold, 'needs_refund' status, #variable_conflict use_column, and strict function grants
 
 alter table public.registrations
   drop constraint if exists registrations_payment_status_check;
@@ -7,7 +7,44 @@ alter table public.registrations
   add constraint registrations_payment_status_check
   check (payment_status in ('pending', 'paid', 'failed', 'expired', 'needs_refund'));
 
--- Update default hold duration to 20 minutes
+-- Update get_seat_counts with qualified column names and strict permissions
+create or replace function public.get_seat_counts(p_max_seats integer default 30)
+returns table (
+  paid_count integer,
+  pending_count integer,
+  seats_left integer,
+  is_sold_out boolean
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+#variable_conflict use_column
+declare
+  v_paid integer;
+  v_pending integer;
+begin
+  update public.registrations
+  set payment_status = 'expired'
+  where public.registrations.payment_status = 'pending'
+    and public.registrations.expires_at <= now();
+
+  select
+    coalesce(count(*) filter (where public.registrations.payment_status = 'paid'), 0)::integer,
+    coalesce(count(*) filter (where public.registrations.payment_status = 'pending' and public.registrations.expires_at > now()), 0)::integer
+  into v_paid, v_pending
+  from public.registrations;
+
+  return query
+  select
+    v_paid,
+    v_pending,
+    greatest(0, p_max_seats - (v_paid + v_pending))::integer,
+    (v_paid >= p_max_seats or (v_paid + v_pending) >= p_max_seats);
+end;
+$$;
+
+-- Update reserve_registration_seat with #variable_conflict use_column, table-qualified columns, and 20-min default hold
 create or replace function public.reserve_registration_seat(
   p_full_name text,
   p_phone text,
@@ -33,6 +70,7 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+#variable_conflict use_column
 declare
   v_paid integer;
   v_pending integer;
@@ -44,32 +82,29 @@ begin
 
   update public.registrations
   set payment_status = 'expired'
-  where payment_status = 'pending'
-    and expires_at <= now();
+  where public.registrations.payment_status = 'pending'
+    and public.registrations.expires_at <= now();
 
   select exists (
     select 1
     from public.registrations
-    where phone = p_phone
-      and (payment_status = 'paid' or (payment_status = 'pending' and expires_at > now()))
+    where public.registrations.phone = p_phone
+      and (
+        public.registrations.payment_status = 'paid'
+        or (public.registrations.payment_status = 'pending' and public.registrations.expires_at > now())
+      )
   ) into v_existing_phone;
 
-  if v_existing_phone then
-    select
-      count(*) filter (where payment_status = 'paid')::integer,
-      count(*) filter (where payment_status = 'pending' and expires_at > now())::integer
-    into v_paid, v_pending
-    from public.registrations;
+  select
+    coalesce(count(*) filter (where public.registrations.payment_status = 'paid'), 0)::integer,
+    coalesce(count(*) filter (where public.registrations.payment_status = 'pending' and public.registrations.expires_at > now()), 0)::integer
+  into v_paid, v_pending
+  from public.registrations;
 
+  if v_existing_phone then
     return query select false, 'DUPLICATE_PHONE'::text, null::uuid, null::timestamptz, v_paid, v_pending;
     return;
   end if;
-
-  select
-    count(*) filter (where payment_status = 'paid')::integer,
-    count(*) filter (where payment_status = 'pending' and expires_at > now())::integer
-  into v_paid, v_pending
-  from public.registrations;
 
   if v_paid >= p_max_seats then
     return query select false, 'SOLD_OUT'::text, null::uuid, null::timestamptz, v_paid, v_pending;
@@ -109,11 +144,14 @@ begin
     'pending',
     v_expires_at
   )
-  returning id into v_reg_id;
+  returning public.registrations.id into v_reg_id;
 
   return query select true, 'RESERVED'::text, v_reg_id, v_expires_at, v_paid, v_pending + 1;
 end;
 $$;
+
+-- Drop old 1-argument signature before replacing with (text, integer)
+drop function if exists public.confirm_registration_payment(text);
 
 -- Confirm payment; if hold expired and all seats are already paid, mark as 'needs_refund'
 create or replace function public.confirm_registration_payment(
@@ -125,6 +163,7 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+#variable_conflict use_column
 declare
   v_row public.registrations;
   v_paid integer;
@@ -134,7 +173,7 @@ begin
 
   select * into v_row
   from public.registrations
-  where cashfree_order_id = p_order_id;
+  where public.registrations.cashfree_order_id = p_order_id;
 
   if not found then
     return;
@@ -150,17 +189,16 @@ begin
     return;
   end if;
 
-  select count(*) filter (where payment_status = 'paid')::integer
+  select coalesce(count(*) filter (where public.registrations.payment_status = 'paid'), 0)::integer
   into v_paid
   from public.registrations;
 
-  -- If the hold already expired and the seat cap is already full, flag for refund
   if (v_row.payment_status = 'expired' or v_row.expires_at <= now()) and v_paid >= p_max_seats then
     update public.registrations
     set
       payment_status = 'needs_refund',
-      paid_at = coalesce(paid_at, now())
-    where id = v_row.id
+      paid_at = coalesce(public.registrations.paid_at, now())
+    where public.registrations.id = v_row.id
     returning * into v_row;
 
     return next v_row;
@@ -175,16 +213,25 @@ begin
   update public.registrations
   set
     payment_status = 'paid',
-    paid_at = coalesce(paid_at, now()),
+    paid_at = coalesce(public.registrations.paid_at, now()),
     ticket_id = v_ticket
-  where id = v_row.id
+  where public.registrations.id = v_row.id
   returning * into v_row;
 
   return next v_row;
 end;
 $$;
 
+-- Strict function permissions: revoke from public/anon/authenticated, grant to service_role only
+revoke execute on function public.get_seat_counts(integer) from public, anon, authenticated;
+grant execute on function public.get_seat_counts(integer) to service_role;
+
+revoke execute on function public.reserve_registration_seat(
+  text, text, text, integer, text, text, integer, text, text, integer, integer
+) from public, anon, authenticated;
 grant execute on function public.reserve_registration_seat(
   text, text, text, integer, text, text, integer, text, text, integer, integer
 ) to service_role;
+
+revoke execute on function public.confirm_registration_payment(text, integer) from public, anon, authenticated;
 grant execute on function public.confirm_registration_payment(text, integer) to service_role;
