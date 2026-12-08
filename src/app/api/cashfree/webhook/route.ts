@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { EVENT_CONFIG } from "@/lib/config";
 import { verifyCashfreeWebhookSignature } from "@/lib/cashfree";
 import { getSupabaseAdmin, type RegistrationRow } from "@/lib/supabase";
 import { sendTicketEmailIfNeeded } from "@/lib/ticket-email";
@@ -61,7 +62,10 @@ export async function POST(request: Request) {
   ) {
     const { data: confirmedRows, error: confirmError } = await supabase.rpc(
       "confirm_registration_payment",
-      { p_order_id: orderId }
+      {
+        p_order_id: orderId,
+        p_max_seats: EVENT_CONFIG.MAX_SEATS,
+      }
     );
 
     if (confirmError || !Array.isArray(confirmedRows) || confirmedRows.length === 0) {
@@ -70,6 +74,14 @@ export async function POST(request: Request) {
     }
 
     const confirmed = confirmedRows[0] as RegistrationRow;
+    if (confirmed.payment_status === "needs_refund") {
+      console.warn("[webhook] Late payment after seat cap reached -> needs_refund", {
+        orderId,
+        registrationId: confirmed.id,
+      });
+      return NextResponse.json({ ok: true, status: "needs_refund" });
+    }
+
     await sendTicketEmailIfNeeded(confirmed);
     return NextResponse.json({ ok: true, status: "paid", ticket_id: confirmed.ticket_id });
   }

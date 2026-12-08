@@ -56,6 +56,7 @@ const STATUS_BADGE: Record<RegistrationRow["payment_status"], string> = {
   pending: "bg-amber-soft text-amber-accent border-amber-accent/25",
   failed: "bg-red-100 text-red-900 border-red-200",
   expired: "bg-surface-muted text-roast border-border-warm",
+  needs_refund: "bg-orange-100 text-orange-950 border-orange-300",
 };
 
 export function AdminDashboard() {
@@ -522,6 +523,7 @@ export function AdminDashboard() {
                 <option value="all">All statuses</option>
                 <option value="paid">Paid</option>
                 <option value="pending">Pending</option>
+                <option value="needs_refund">Needs Refund</option>
                 <option value="failed">Failed / Cancelled</option>
                 <option value="expired">Expired</option>
               </select>

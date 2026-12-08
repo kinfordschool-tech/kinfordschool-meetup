@@ -12,7 +12,13 @@ import {
 import { EVENT_CONFIG } from "@/lib/config";
 
 export interface PaymentStatusData {
-  status: "pending" | "paid" | "failed" | "expired" | "not_found";
+  status:
+    | "pending"
+    | "paid"
+    | "failed"
+    | "expired"
+    | "needs_refund"
+    | "not_found";
   order_id?: string;
   full_name?: string;
   email?: string;
@@ -29,7 +35,6 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
   const [data, setData] = useState<PaymentStatusData>(initialData);
   const [timedOut, setTimedOut] = useState(false);
 
-  // Clear saved form draft once payment is confirmed
   useEffect(() => {
     if (data.status === "paid") {
       try {
@@ -40,7 +45,6 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
     }
   }, [data.status]);
 
-  // Poll every 3 seconds for up to 60 seconds while pending
   useEffect(() => {
     if (data.status !== "pending" || !data.order_id || timedOut) return;
 
@@ -145,6 +149,37 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
           >
             <MessageCircle className="h-4 w-4 text-amber-accent" aria-hidden="true" />
             <span>Chat on WhatsApp</span>
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  if (data.status === "needs_refund") {
+    return (
+      <div className="rounded-3xl border border-orange-300 bg-surface p-8 sm:p-10 text-center shadow-sm">
+        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-orange-50 text-orange-700 border border-orange-200">
+          <XCircle className="h-9 w-9" aria-hidden="true" />
+        </span>
+        <h1 className="mt-5 font-display text-3xl text-espresso">
+          Seats filled before payment completed
+        </h1>
+        <p className="mt-3 max-w-md mx-auto text-sm leading-relaxed text-roast">
+          We received your payment, but all {EVENT_CONFIG.MAX_SEATS} seats were
+          taken while checkout was completing. Your registration has been flagged
+          for a full refund. Please message us on WhatsApp so we can process it
+          right away.
+        </p>
+
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <a
+            href={EVENT_CONFIG.WHATSAPP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-full bg-espresso px-6 py-3 text-sm font-semibold text-white hover:bg-espresso-light"
+          >
+            <MessageCircle className="h-4 w-4 text-amber-bright" aria-hidden="true" />
+            <span>WhatsApp us for refund</span>
           </a>
         </div>
       </div>

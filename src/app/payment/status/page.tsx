@@ -44,16 +44,21 @@ export default async function PaymentStatusPage({
     if (data) {
       let reg = data as RegistrationRow;
 
-      if (reg.payment_status !== "paid") {
+      if (reg.payment_status !== "paid" && reg.payment_status !== "needs_refund") {
         const cfOrder = await fetchCashfreeOrder(orderId);
         if (cfOrder?.order_status === "PAID") {
           const { data: confirmedRows } = await supabase.rpc(
             "confirm_registration_payment",
-            { p_order_id: orderId }
+            {
+              p_order_id: orderId,
+              p_max_seats: EVENT_CONFIG.MAX_SEATS,
+            }
           );
           if (Array.isArray(confirmedRows) && confirmedRows.length > 0) {
             reg = confirmedRows[0] as RegistrationRow;
-            await sendTicketEmailIfNeeded(reg);
+            if (reg.payment_status === "paid") {
+              await sendTicketEmailIfNeeded(reg);
+            }
           }
         } else if (
           cfOrder &&

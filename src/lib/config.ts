@@ -15,7 +15,7 @@ export const EVENT_CONFIG = {
     "Kinford School of Guidance, Koodathai, Puthur, Thamarassery, Kozhikode, Kerala 673573",
 
   MAX_SEATS: 30,
-  PENDING_HOLD_MINUTES: 10,
+  PENDING_HOLD_MINUTES: 20,
 
   CURRENCY: "INR",
   EARLY_BIRD_PRICE: 199,

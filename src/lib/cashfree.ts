@@ -49,6 +49,8 @@ export async function createCashfreeOrder(
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL || `https://${EVENT_CONFIG.SITE_DOMAIN}`;
 
+  const orderExpiryTime = new Date(Date.now() + 20 * 60 * 1000).toISOString();
+
   const res = await fetch(`${getCashfreeBaseUrl()}/orders`, {
     method: "POST",
     headers: getCashfreeHeaders(),
@@ -66,15 +68,15 @@ export async function createCashfreeOrder(
         return_url: `${siteUrl}/payment/status?order_id={order_id}`,
         notify_url: `${siteUrl}/api/cashfree/webhook`,
       },
-      order_expiry_time: params.expiresAtIso,
+      order_expiry_time: orderExpiryTime,
       order_note: `${EVENT_CONFIG.EVENT_NAME} - ${EVENT_CONFIG.ORGANISER_BYLINE}`,
     }),
   });
 
-  const data = await res.json();
+  const data = await res.json().catch(() => null);
   if (!res.ok || !data?.payment_session_id) {
     throw new Error(
-      data?.message || `Cashfree create order failed (${res.status})`
+      `Cashfree create order failed (${res.status}): ${JSON.stringify(data)}`
     );
   }
 

@@ -12,7 +12,7 @@ export interface RegistrationRow {
   amount: number;
   price_tier: "early_bird" | "regular";
   cashfree_order_id: string;
-  payment_status: "pending" | "paid" | "failed" | "expired";
+  payment_status: "pending" | "paid" | "failed" | "expired" | "needs_refund";
   paid_at: string | null;
   expires_at: string;
   ticket_id: string | null;
