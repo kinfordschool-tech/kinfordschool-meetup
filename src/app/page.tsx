@@ -15,6 +15,7 @@ import { EVENT_CONFIG } from "@/lib/config";
 import { getTicketPricing } from "@/lib/settings";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { PendingOrderWatcher } from "@/components/PendingOrderWatcher";
 import {
   FloatingCoffeeBeans,
   LatteArtSwirl,
@@ -59,6 +60,7 @@ export default async function HomePage() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <PendingOrderWatcher />
       <SiteHeader showRegisterCta={!seats.isSoldOut} />
 
       <main className="flex-1">

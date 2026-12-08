@@ -1,11 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { load } from "@cashfreepayments/cashfree-js";
 import { Loader2, AlertTriangle, Users } from "lucide-react";
 import { REFERRAL_SOURCES } from "@/lib/config";
 import { registrationSchema } from "@/lib/validation";
+import {
+  clearPendingOrderId,
+  getPendingOrderId,
+  savePendingOrderId,
+} from "@/lib/pending-order";
 import { useToast } from "@/components/ToastProvider";
 
 interface RegistrationFormProps {
@@ -32,6 +37,8 @@ const emptyGuest = (): GuestDraft => ({
 });
 
 const DRAFT_KEY = "cmc_register_draft_v2";
+const UPI_NOTE =
+  "After paying in your UPI app, tap Back or switch to this browser. Your confirmation appears automatically, and the invite is also emailed to you.";
 
 export function RegistrationForm({
   isSoldOut,
@@ -43,6 +50,9 @@ export function RegistrationForm({
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
+
+  const [pendingOrderId, setPendingOrderId] = useState<string | null>(null);
+  const [failedBanner, setFailedBanner] = useState<string | null>(null);
 
   const [ticketsCount, setTicketsCount] = useState(1);
   const [booker, setBooker] = useState({
@@ -60,11 +70,108 @@ export function RegistrationForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
+  const checkOrderStatus = useCallback(
+    async (orderId: string): Promise<string | null> => {
+      try {
+        const res = await fetch(
+          `/api/payment/status?order_id=${encodeURIComponent(orderId)}`,
+          { cache: "no-store" }
+        );
+        if (res.status === 404) return "not_found";
+        if (!res.ok) return null;
+        const json = (await res.json()) as { status?: string };
+        return json.status ?? null;
+      } catch {
+        return null;
+      }
+    },
+    []
+  );
+
+  const startOrderMonitoring = useCallback(
+    (orderId: string) => {
+      cleanupRef.current?.();
+      let stopped = false;
+      const startedAt = Date.now();
+      const maxWaitMs = 120_000; // 2 minutes
+
+      const stop = () => {
+        if (stopped) return;
+        stopped = true;
+        clearInterval(interval);
+        document.removeEventListener("visibilitychange", onVisibility);
+        window.removeEventListener("focus", onFocus);
+        window.removeEventListener("pageshow", onPageShow);
+        window.removeEventListener("online", onOnline);
+      };
+
+      const checkNow = async () => {
+        if (stopped) return;
+        if (Date.now() - startedAt >= maxWaitMs) {
+          stop();
+          router.replace(`/payment/status?order_id=${encodeURIComponent(orderId)}`);
+          return;
+        }
+
+        const status = await checkOrderStatus(orderId);
+        if (stopped || !status) return;
+
+        if (status === "paid" || status === "needs_refund") {
+          stop();
+          clearPendingOrderId();
+          router.replace(`/payment/status?order_id=${encodeURIComponent(orderId)}`);
+          return;
+        }
+
+        if (status === "failed" || status === "expired" || status === "not_found") {
+          stop();
+          clearPendingOrderId();
+          try {
+            window.history.replaceState(null, "", "/register");
+          } catch {
+            // Ignore
+          }
+          setPendingOrderId(null);
+          setSubmitting(false);
+          setFailedBanner("Payment not completed, try again");
+          toast({
+            variant: "error",
+            title: "Payment not completed, try again",
+          });
+        }
+      };
+
+      const onVisibility = () => {
+        if (document.visibilityState === "visible") checkNow();
+      };
+      const onFocus = () => checkNow();
+      const onPageShow = () => checkNow();
+      const onOnline = () => checkNow();
+
+      const interval = setInterval(checkNow, 3000);
+      document.addEventListener("visibilitychange", onVisibility);
+      window.addEventListener("focus", onFocus);
+      window.addEventListener("pageshow", onPageShow);
+      window.addEventListener("online", onOnline);
+
+      checkNow();
+      cleanupRef.current = stop;
+      return { stop, isStopped: () => stopped };
+    },
+    [checkOrderStatus, router, toast]
+  );
+
+  // Recover any pending order on initial load / Android Chrome tab reset
   useEffect(() => {
+    const existing = getPendingOrderId();
+    if (existing) {
+      setPendingOrderId(existing);
+      startOrderMonitoring(existing);
+    }
     return () => {
       cleanupRef.current?.();
     };
-  }, []);
+  }, [startOrderMonitoring]);
 
   useEffect(() => {
     try {
@@ -206,67 +313,11 @@ export function RegistrationForm({
     return errors[key];
   }
 
-  async function checkOrderStatus(orderId: string): Promise<string | null> {
-    try {
-      const res = await fetch(
-        `/api/payment/status?order_id=${encodeURIComponent(orderId)}`,
-        { cache: "no-store" }
-      );
-      if (!res.ok) return null;
-      const json = (await res.json()) as { status?: string };
-      return json.status ?? null;
-    } catch {
-      return null;
-    }
-  }
-
-  function startOrderMonitoring(orderId: string) {
-    cleanupRef.current?.();
-    let navigated = false;
-
-    const goToStatus = () => {
-      if (navigated) return;
-      navigated = true;
-      cleanup();
-      router.push(`/payment/status?order_id=${encodeURIComponent(orderId)}`);
-    };
-
-    const verifyAndNavigateIfDone = async () => {
-      if (navigated) return;
-      const status = await checkOrderStatus(orderId);
-      if (status === "paid" || status === "needs_refund") {
-        goToStatus();
-      }
-    };
-
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") {
-        verifyAndNavigateIfDone();
-      }
-    };
-
-    const onFocus = () => {
-      verifyAndNavigateIfDone();
-    };
-
-    const interval = setInterval(verifyAndNavigateIfDone, 3000);
-    document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("focus", onFocus);
-
-    const cleanup = () => {
-      clearInterval(interval);
-      document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("focus", onFocus);
-    };
-
-    cleanupRef.current = cleanup;
-    return { cleanup, isNavigated: () => navigated };
-  }
-
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (isSoldOut || submitting) return;
 
+    setFailedBanner(null);
     setSubmitted(true);
     const payload = buildPayload();
     const parsed = registrationSchema.safeParse(payload);
@@ -322,6 +373,18 @@ export function RegistrationForm({
       }
 
       const orderId: string = data.order_id;
+      savePendingOrderId(orderId);
+      setPendingOrderId(orderId);
+      try {
+        window.history.replaceState(
+          null,
+          "",
+          `/register?order=${encodeURIComponent(orderId)}`
+        );
+      } catch {
+        // Ignore history errors
+      }
+
       const monitor = startOrderMonitoring(orderId);
 
       const cashfree = await load({ mode: cashfreeMode });
@@ -330,28 +393,38 @@ export function RegistrationForm({
         redirectTarget: "_modal",
       });
 
-      if (monitor.isNavigated()) return;
+      if (monitor.isStopped()) return;
 
-      // Immediately verify server-side when modal closes/completes
       const latestStatus = await checkOrderStatus(orderId);
-      monitor.cleanup();
-
-      if (
-        latestStatus === "paid" ||
-        latestStatus === "needs_refund" ||
-        result?.paymentDetails ||
-        result?.redirect
-      ) {
-        router.push(`/payment/status?order_id=${encodeURIComponent(orderId)}`);
+      if (latestStatus === "paid" || latestStatus === "needs_refund") {
+        monitor.stop();
+        clearPendingOrderId();
+        router.replace(`/payment/status?order_id=${encodeURIComponent(orderId)}`);
         return;
       }
 
-      if (result?.error) {
-        router.push(`/payment/status?order_id=${encodeURIComponent(orderId)}`);
+      if (latestStatus === "failed" || latestStatus === "expired") {
+        monitor.stop();
+        clearPendingOrderId();
+        try {
+          window.history.replaceState(null, "", "/register");
+        } catch {
+          // Ignore
+        }
+        setPendingOrderId(null);
+        setSubmitting(false);
+        setFailedBanner("Payment not completed, try again");
+        toast({
+          variant: "error",
+          title: "Payment not completed, try again",
+        });
         return;
       }
 
-      router.push(`/payment/status?order_id=${encodeURIComponent(orderId)}`);
+      if (result?.paymentDetails || result?.redirect) {
+        monitor.stop();
+        router.replace(`/payment/status?order_id=${encodeURIComponent(orderId)}`);
+      }
     } catch {
       cleanupRef.current?.();
       toast({
@@ -361,6 +434,23 @@ export function RegistrationForm({
       });
       setSubmitting(false);
     }
+  }
+
+  if (pendingOrderId) {
+    return (
+      <div className="py-10 text-center space-y-4">
+        <Loader2
+          className="mx-auto h-12 w-12 animate-spin text-amber-accent"
+          aria-hidden="true"
+        />
+        <h2 className="font-display text-2xl text-espresso">
+          Checking your payment...
+        </h2>
+        <p className="mx-auto max-w-md text-sm leading-relaxed text-roast">
+          {UPI_NOTE}
+        </p>
+      </div>
+    );
   }
 
   const inputBase =
@@ -387,6 +477,16 @@ export function RegistrationForm({
       aria-labelledby="register-form-heading"
       className="space-y-6"
     >
+      {failedBanner ? (
+        <div
+          role="alert"
+          className="flex items-center gap-3 rounded-2xl border border-amber-accent/30 bg-amber-soft/60 p-4 text-sm font-semibold text-espresso"
+        >
+          <AlertTriangle className="h-5 w-5 shrink-0 text-amber-accent" aria-hidden="true" />
+          <span>{failedBanner}</span>
+        </div>
+      ) : null}
+
       {isSoldOut ? (
         <div
           role="status"
@@ -788,22 +888,30 @@ export function RegistrationForm({
         );
       })}
 
-      <button
-        type="submit"
-        disabled={isSoldOut || submitting}
-        className="flex w-full items-center justify-center gap-2.5 rounded-full bg-espresso px-6 py-4 text-base font-semibold text-background shadow-md transition-all hover:bg-espresso-light disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-accent"
-      >
-        {submitting ? (
-          <>
-            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-            <span>Waiting for payment…</span>
-          </>
-        ) : isSoldOut ? (
-          <span>Registration closed</span>
-        ) : (
-          <span>Pay ₹{totalAmount}</span>
-        )}
-      </button>
+      <div className="space-y-3">
+        <button
+          type="submit"
+          disabled={isSoldOut || submitting}
+          className="flex w-full items-center justify-center gap-2.5 rounded-full bg-espresso px-6 py-4 text-base font-semibold text-background shadow-md transition-all hover:bg-espresso-light disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-accent"
+        >
+          {submitting ? (
+            <>
+              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+              <span>Waiting for payment…</span>
+            </>
+          ) : isSoldOut ? (
+            <span>Registration closed</span>
+          ) : (
+            <span>Pay ₹{totalAmount}</span>
+          )}
+        </button>
+
+        {!isSoldOut ? (
+          <p className="text-center text-xs leading-relaxed text-roast">
+            {UPI_NOTE}
+          </p>
+        ) : null}
+      </div>
     </form>
   );
 }

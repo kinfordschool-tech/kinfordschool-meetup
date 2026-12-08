@@ -10,6 +10,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { EVENT_CONFIG } from "@/lib/config";
+import { clearPendingOrderId } from "@/lib/pending-order";
 
 export interface TicketSummary {
   full_name: string;
@@ -40,6 +41,9 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
   const [timedOut, setTimedOut] = useState(false);
 
   useEffect(() => {
+    if (data.status !== "pending") {
+      clearPendingOrderId();
+    }
     if (data.status === "paid") {
       try {
         sessionStorage.removeItem("cmc_register_draft_v2");
@@ -79,22 +83,24 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
 
     const timer = setInterval(checkNow, 3000);
     const onVisibility = () => {
-      if (document.visibilityState === "visible") {
-        checkNow();
-      }
+      if (document.visibilityState === "visible") checkNow();
     };
-    const onFocus = () => {
-      checkNow();
-    };
+    const onFocus = () => checkNow();
+    const onPageShow = () => checkNow();
+    const onOnline = () => checkNow();
 
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("focus", onFocus);
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("online", onOnline);
 
     return () => {
       active = false;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("focus", onFocus);
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("online", onOnline);
     };
   }, [data.status, data.order_id, timedOut]);
 
@@ -230,13 +236,10 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
         <h1 className="mt-5 font-display text-3xl text-espresso">
           Checking your payment...
         </h1>
-        <p className="mt-3 max-w-md mx-auto text-sm font-medium text-espresso">
-          Paid in your UPI app? Come back to this page, it will update by
-          itself.
-        </p>
-        <p className="mt-2 max-w-md mx-auto text-xs leading-relaxed text-roast">
-          Please wait while we confirm your payment with the gateway. Do not
-          close this tab.
+        <p className="mt-3 max-w-md mx-auto text-sm font-medium leading-relaxed text-espresso">
+          After paying in your UPI app, tap Back or switch to this browser. Your
+          confirmation appears automatically, and the invite is also emailed to
+          you.
         </p>
       </div>
     );

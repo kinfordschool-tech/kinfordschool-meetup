@@ -55,6 +55,12 @@ export async function sendBookingInviteEmailIfNeeded(
   const safePhone = escapeHtml(booker.phone);
   const totalTickets = rows.length;
   const totalAmount = rows.reduce((sum, r) => sum + r.amount, 0);
+  const rawSiteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL || `https://${EVENT_CONFIG.SITE_DOMAIN}`;
+  const siteUrl = rawSiteUrl.replace(/\/+$/, "");
+  const statusUrl = `${siteUrl}/payment/status?order_id=${encodeURIComponent(
+    booker.cashfree_order_id
+  )}`;
 
   const ticketLinesText = rows
     .map((r) => `- ${r.full_name}: ${r.ticket_id}`)
@@ -77,6 +83,7 @@ export async function sendBookingInviteEmailIfNeeded(
     `The venue will be shared to your WhatsApp (${booker.phone}).`,
     `Tickets (${totalTickets}) | Total Paid: ₹${totalAmount}:`,
     ticketLinesText,
+    `View your confirmation anytime: ${statusUrl}`,
     `Organised by Kinford School of Guidance.`,
     `Questions? WhatsApp +91 96563 24645.`,
   ].join("\n");
@@ -104,6 +111,12 @@ export async function sendBookingInviteEmailIfNeeded(
             </p>
             ${ticketItemsHtml}
           </div>
+
+          <p style="margin:0 0 16px;">
+            <a href="${escapeHtml(statusUrl)}" style="display:inline-block; background:#2C1810; color:#FAF6F0; text-decoration:none; padding:10px 18px; border-radius:999px; font-size:13px; font-weight:600;">
+              View confirmation
+            </a>
+          </p>
 
           <p style="margin:0 0 6px; font-size:14px; color:#6B4E3D;">Organised by Kinford School of Guidance.</p>
           <p style="margin:0; font-size:14px; color:#6B4E3D;">Questions? WhatsApp +91 96563 24645.</p>
