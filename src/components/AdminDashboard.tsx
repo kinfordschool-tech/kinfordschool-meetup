@@ -2,16 +2,21 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { jsPDF } from "jspdf";
+import autoTable from "jspdf-autotable";
 import {
+  AlertTriangle,
   CheckCircle2,
   Copy,
   Download,
+  FileText,
+  IndianRupee,
   LogOut,
   Mail,
   MessageCircle,
   RefreshCw,
   Search,
-  ShieldCheck,
+  Trash2,
   X,
   XCircle,
 } from "lucide-react";
@@ -19,17 +24,6 @@ import { EVENT_CONFIG } from "@/lib/config";
 import type { RegistrationRow } from "@/lib/supabase";
 import { Logo } from "@/components/Logo";
 import { useToast } from "@/components/ToastProvider";
-
-interface HealthResponse {
-  ok: boolean;
-  env: { name: string; ok: boolean }[];
-  checks: {
-    supabaseConnection: { ok: boolean; message: string };
-    tableExists: { ok: boolean; message: string };
-    insertDeleteTest: { ok: boolean; message: string };
-    cashfree: { ok: boolean; message: string };
-  };
-}
 
 function csvEscape(value: string | number | null | undefined): string {
   const str = String(value ?? "");
@@ -59,25 +53,39 @@ const STATUS_BADGE: Record<RegistrationRow["payment_status"], string> = {
   needs_refund: "bg-orange-100 text-orange-950 border-orange-300",
 };
 
+type DeleteTarget =
+  | { type: "single"; row: RegistrationRow }
+  | { type: "all" };
+
 export function AdminDashboard() {
   const router = useRouter();
   const { toast } = useToast();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
 
   const [registrations, setRegistrations] = useState<RegistrationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("paid");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
 
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [healthLoading, setHealthLoading] = useState(true);
+  // Ticket price settings state
+  const [ticketPriceInput, setTicketPriceInput] = useState("199");
+  const [regularPriceInput, setRegularPriceInput] = useState("399");
+  const [savingPrice, setSavingPrice] = useState(false);
 
+  // Row detail dialog state
   const [selected, setSelected] = useState<RegistrationRow | null>(null);
   const [pendingAction, setPendingAction] = useState<
     "mark_paid" | "mark_cancelled" | null
   >(null);
   const [updating, setUpdating] = useState(false);
+
+  // Double-confirm delete dialog state
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
+  const [deleteStep, setDeleteStep] = useState<1 | 2>(1);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   const fetchRegistrations = useCallback(async () => {
     setLoading(true);
@@ -108,25 +116,26 @@ export function AdminDashboard() {
     }
   }, [router, toast]);
 
-  const fetchHealth = useCallback(async () => {
-    setHealthLoading(true);
+  const fetchPricing = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/health", { cache: "no-store" });
-      if (res.ok) {
-        const data = (await res.json()) as HealthResponse;
-        setHealth(data);
+      const res = await fetch("/api/admin/settings", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (typeof data.price === "number") {
+        setTicketPriceInput(String(data.price));
       }
+      setRegularPriceInput(
+        typeof data.regularPrice === "number" ? String(data.regularPrice) : ""
+      );
     } catch {
-      // Ignore transient error
-    } finally {
-      setHealthLoading(false);
+      // Keep defaults
     }
   }, []);
 
   useEffect(() => {
     fetchRegistrations();
-    fetchHealth();
-  }, [fetchRegistrations, fetchHealth]);
+    fetchPricing();
+  }, [fetchRegistrations, fetchPricing]);
 
   const stats = useMemo(() => {
     const now = Date.now();
@@ -189,6 +198,74 @@ export function AdminDashboard() {
     setPendingAction(null);
   }
 
+  function openDeleteConfirm(target: DeleteTarget) {
+    setDeleteTarget(target);
+    setDeleteStep(1);
+    setDeleteConfirmText("");
+    deleteDialogRef.current?.showModal();
+  }
+
+  function closeDeleteConfirm() {
+    deleteDialogRef.current?.close();
+    setDeleteTarget(null);
+    setDeleteStep(1);
+    setDeleteConfirmText("");
+  }
+
+  async function handleSavePrice(e: React.FormEvent) {
+    e.preventDefault();
+    if (savingPrice) return;
+
+    const priceNum = Number(ticketPriceInput);
+    if (!Number.isInteger(priceNum) || priceNum < 1 || priceNum > 10000) {
+      toast({
+        variant: "error",
+        title: "Invalid ticket price",
+        description: "Enter a whole number between 1 and 10000.",
+      });
+      return;
+    }
+
+    let regNum: number | null = null;
+    if (regularPriceInput.trim() !== "") {
+      regNum = Number(regularPriceInput);
+      if (!Number.isInteger(regNum) || regNum < 1 || regNum > 10000) {
+        toast({
+          variant: "error",
+          title: "Invalid regular price",
+          description: "Leave blank or enter a whole number between 1 and 10000.",
+        });
+        return;
+      }
+    }
+
+    setSavingPrice(true);
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ price: priceNum, regularPrice: regNum }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast({
+          variant: "error",
+          title: "Could not update price",
+          description: data?.error,
+        });
+        return;
+      }
+      toast({
+        variant: "success",
+        title: `Ticket price updated to ₹${data.price}`,
+      });
+    } catch {
+      toast({ variant: "error", title: "Network error" });
+    } finally {
+      setSavingPrice(false);
+    }
+  }
+
   async function handleAdminAction(
     action: "mark_paid" | "mark_cancelled" | "resend_ticket"
   ) {
@@ -228,6 +305,61 @@ export function AdminDashboard() {
       toast({ variant: "error", title: "Network error" });
     } finally {
       setUpdating(false);
+    }
+  }
+
+  async function executeDelete() {
+    if (!deleteTarget || deleteConfirmText !== "DELETE" || deleting) return;
+    setDeleting(true);
+
+    try {
+      if (deleteTarget.type === "all") {
+        const res = await fetch("/api/admin/registrations", {
+          method: "DELETE",
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          toast({
+            variant: "error",
+            title: "Delete failed",
+            description: data?.error,
+          });
+          return;
+        }
+        setRegistrations([]);
+        closeDeleteConfirm();
+        toast({
+          variant: "success",
+          title: `Deleted ${data.deletedCount ?? 0} registration(s)`,
+        });
+      } else {
+        const targetId = deleteTarget.row.id;
+        const res = await fetch(`/api/admin/registrations/${targetId}`, {
+          method: "DELETE",
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          toast({
+            variant: "error",
+            title: "Delete failed",
+            description: data?.error,
+          });
+          return;
+        }
+        setRegistrations((prev) => prev.filter((r) => r.id !== targetId));
+        if (selected?.id === targetId) {
+          closeDetail();
+        }
+        closeDeleteConfirm();
+        toast({
+          variant: "success",
+          title: "Registration deleted",
+        });
+      }
+    } catch {
+      toast({ variant: "error", title: "Network error" });
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -323,6 +455,73 @@ export function AdminDashboard() {
     });
   }
 
+  function exportPaidPdf() {
+    const paidRows = registrations.filter((r) => r.payment_status === "paid");
+
+    const doc = new jsPDF({
+      orientation: "landscape",
+      unit: "mm",
+      format: "a4",
+    });
+
+    doc.setFontSize(18);
+    doc.setTextColor(44, 24, 16);
+    doc.text(EVENT_CONFIG.EVENT_NAME, 14, 16);
+
+    doc.setFontSize(10);
+    doc.setTextColor(107, 78, 61);
+    doc.text(
+      `${EVENT_CONFIG.ORGANISER_BYLINE}  |  ${EVENT_CONFIG.DATE}, ${EVENT_CONFIG.TIME}  |  Total Paid: ${paidRows.length}`,
+      14,
+      23
+    );
+
+    autoTable(doc, {
+      startY: 29,
+      head: [
+        [
+          "Ticket ID",
+          "Name",
+          "Age",
+          "Phone",
+          "Email",
+          "Occupation / College",
+          "How They Heard",
+          "Paid Date",
+        ],
+      ],
+      body: paidRows.map((r) => [
+        r.ticket_id ?? "—",
+        r.full_name,
+        String(r.age),
+        r.phone,
+        r.email,
+        r.occupation,
+        r.source,
+        formatDateTime(r.paid_at ?? r.created_at),
+      ]),
+      styles: {
+        fontSize: 8.5,
+        cellPadding: 2.5,
+        textColor: [44, 24, 16],
+      },
+      headStyles: {
+        fillColor: [44, 24, 16],
+        textColor: [250, 246, 240],
+        fontStyle: "bold",
+      },
+      alternateRowStyles: {
+        fillColor: [250, 246, 240],
+      },
+    });
+
+    doc.save("coffee-meetup-calicut-paid-attendees.pdf");
+    toast({
+      variant: "success",
+      title: `Exported ${paidRows.length} paid attendee(s) to PDF`,
+    });
+  }
+
   async function handleLogout() {
     await fetch("/api/admin/logout", { method: "POST" });
     router.push("/admin/login");
@@ -349,7 +548,7 @@ export function AdminDashboard() {
               type="button"
               onClick={() => {
                 fetchRegistrations();
-                fetchHealth();
+                fetchPricing();
               }}
               disabled={loading}
               className="inline-flex items-center gap-1.5 rounded-full border border-border-warm bg-surface px-4 py-2 text-xs font-semibold text-espresso hover:bg-surface-muted disabled:opacity-60"
@@ -413,90 +612,71 @@ export function AdminDashboard() {
           </div>
         </section>
 
-        {/* System Check Card */}
+        {/* Ticket Price Control Card */}
         <section
-          aria-label="System check"
-          className="rounded-2xl border border-border-warm bg-surface p-4 sm:p-5 shadow-xs"
+          aria-label="Ticket price settings"
+          className="rounded-2xl border border-border-warm bg-surface p-5 shadow-xs"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <ShieldCheck
-                className={`h-4 w-4 ${
-                  health?.ok ? "text-emerald-700" : "text-amber-accent"
-                }`}
-                aria-hidden="true"
-              />
-              <h2 className="text-sm font-semibold text-espresso">
-                System check
-              </h2>
-              {health ? (
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                    health.ok
-                      ? "bg-emerald-100 text-emerald-900"
-                      : "bg-red-100 text-red-900"
-                  }`}
-                >
-                  {health.ok ? "All checks passed" : "Action needed"}
-                </span>
-              ) : null}
-            </div>
-            <button
-              type="button"
-              onClick={fetchHealth}
-              disabled={healthLoading}
-              className="text-xs font-semibold text-amber-accent hover:underline disabled:opacity-50"
-            >
-              {healthLoading ? "Checking…" : "Re-run check"}
-            </button>
+          <div className="flex items-center gap-2">
+            <IndianRupee className="h-4 w-4 text-amber-accent" aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-espresso">Ticket price</h2>
           </div>
-
-          {health ? (
-            <div className="mt-3 space-y-2.5">
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 text-xs">
-                {[
-                  { label: "Supabase", ...health.checks.supabaseConnection },
-                  { label: "Table", ...health.checks.tableExists },
-                  { label: "Write/Delete", ...health.checks.insertDeleteTest },
-                  { label: "Cashfree", ...health.checks.cashfree },
-                ].map((c) => (
-                  <div
-                    key={c.label}
-                    className={`rounded-xl border px-3 py-2 ${
-                      c.ok
-                        ? "border-emerald-200 bg-emerald-50/60 text-emerald-950"
-                        : "border-red-200 bg-red-50/60 text-red-950"
-                    }`}
-                  >
-                    <div className="font-semibold">
-                      {c.label}: {c.ok ? "PASS" : "FAIL"}
-                    </div>
-                    <div className="opacity-80 truncate" title={c.message}>
-                      {c.message}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="flex flex-wrap gap-1.5 text-[11px]">
-                {health.env.map((e) => (
-                  <span
-                    key={e.name}
-                    className={`rounded-md border px-2 py-0.5 font-mono ${
-                      e.ok
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                        : "border-red-200 bg-red-50 text-red-900"
-                    }`}
-                  >
-                    {e.name}: {e.ok ? "ok" : "missing"}
-                  </span>
-                ))}
-              </div>
+          <form
+            onSubmit={handleSavePrice}
+            className="mt-3 flex flex-wrap items-end gap-4"
+          >
+            <div>
+              <label
+                htmlFor="admin-ticket-price"
+                className="block text-xs font-medium text-roast"
+              >
+                Amount charged (₹ INR)
+              </label>
+              <input
+                id="admin-ticket-price"
+                type="number"
+                min={1}
+                max={10000}
+                step={1}
+                required
+                value={ticketPriceInput}
+                onChange={(e) => setTicketPriceInput(e.target.value)}
+                className="mt-1 w-40 rounded-xl border border-border-warm bg-background px-3.5 py-2 text-sm font-semibold text-espresso"
+              />
             </div>
-          ) : null}
+
+            <div>
+              <label
+                htmlFor="admin-regular-price"
+                className="block text-xs font-medium text-roast"
+              >
+                Strikethrough regular price (₹, optional)
+              </label>
+              <input
+                id="admin-regular-price"
+                type="number"
+                min={1}
+                max={10000}
+                step={1}
+                placeholder="e.g. 399"
+                value={regularPriceInput}
+                onChange={(e) => setRegularPriceInput(e.target.value)}
+                className="mt-1 w-48 rounded-xl border border-border-warm bg-background px-3.5 py-2 text-sm font-semibold text-espresso"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={savingPrice}
+              className="rounded-full bg-espresso px-5 py-2.5 text-xs font-semibold text-white hover:bg-espresso-light disabled:opacity-60"
+            >
+              {savingPrice ? "Saving…" : "Save price"}
+            </button>
+          </form>
         </section>
 
-        {/* Filters & Export */}
-        <section className="rounded-2xl border border-border-warm bg-surface p-4 sm:p-5 shadow-xs">
+        {/* Filters, Export & Delete All */}
+        <section className="rounded-2xl border border-border-warm bg-surface p-4 sm:p-5 shadow-xs space-y-4">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <search className="flex flex-1 flex-wrap items-center gap-3">
               <div className="relative flex-1 min-w-[220px]">
@@ -520,8 +700,8 @@ export function AdminDashboard() {
                 aria-label="Filter by payment status"
                 className="rounded-xl border border-border-warm bg-background px-3.5 py-2.5 text-sm font-medium text-espresso"
               >
-                <option value="all">All statuses</option>
                 <option value="paid">Paid</option>
+                <option value="all">All statuses</option>
                 <option value="pending">Pending</option>
                 <option value="needs_refund">Needs Refund</option>
                 <option value="failed">Failed / Cancelled</option>
@@ -560,12 +740,22 @@ export function AdminDashboard() {
               </button>
               <button
                 type="button"
-                onClick={() => exportCsv(false)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border-warm bg-surface px-4 py-2.5 text-xs font-semibold text-espresso hover:bg-surface-muted"
+                onClick={exportPaidPdf}
+                className="inline-flex items-center gap-1.5 rounded-full bg-espresso px-4 py-2.5 text-xs font-semibold text-white hover:bg-espresso-light"
               >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Export Filtered CSV</span>
+                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Export Paid PDF</span>
               </button>
+              {registrations.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => openDeleteConfirm({ type: "all" })}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-800 hover:bg-red-100"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Delete all</span>
+                </button>
+              ) : null}
             </div>
           </div>
         </section>
@@ -592,18 +782,19 @@ export function AdminDashboard() {
                   <th className="px-4 py-3.5">Status</th>
                   <th className="px-4 py-3.5">Email</th>
                   <th className="px-4 py-3.5">Created</th>
+                  <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-warm">
                 {loading ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-12 text-center text-roast">
+                    <td colSpan={9} className="px-4 py-12 text-center text-roast">
                       Loading registrations…
                     </td>
                   </tr>
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-12 text-center text-roast">
+                    <td colSpan={9} className="px-4 py-12 text-center text-roast">
                       No registrations match your filters.
                     </td>
                   </tr>
@@ -662,6 +853,19 @@ export function AdminDashboard() {
                       </td>
                       <td className="px-4 py-3.5 text-xs text-roast whitespace-nowrap">
                         {formatDateTime(row.created_at)}
+                      </td>
+                      <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openDeleteConfirm({ type: "single", row });
+                          }}
+                          aria-label={`Delete registration for ${row.full_name}`}
+                          className="inline-flex items-center justify-center rounded-lg p-1.5 text-red-700 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
                       </td>
                     </tr>
                   ))
@@ -828,6 +1032,112 @@ export function AdminDashboard() {
                 </div>
               )}
             </div>
+          </div>
+        ) : null}
+      </dialog>
+
+      {/* Double-Confirmation Delete Dialog */}
+      <dialog
+        ref={deleteDialogRef}
+        aria-labelledby="delete-dialog-title"
+        onClose={closeDeleteConfirm}
+        className="m-auto w-[calc(100vw-2rem)] max-w-md rounded-3xl border border-red-200 bg-surface p-0 text-espresso shadow-2xl"
+      >
+        {deleteTarget ? (
+          <div className="p-6 sm:p-7">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-700">
+                <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="flex-1">
+                <h1
+                  id="delete-dialog-title"
+                  className="font-display text-xl text-espresso"
+                >
+                  {deleteTarget.type === "all"
+                    ? "Delete all registrations?"
+                    : `Delete ${deleteTarget.row.full_name}?`}
+                </h1>
+              </div>
+              <button
+                type="button"
+                onClick={closeDeleteConfirm}
+                aria-label="Cancel delete"
+                className="rounded-full p-1 text-roast hover:bg-surface-muted"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            {deleteStep === 1 ? (
+              <div className="mt-4 space-y-4">
+                <p className="text-sm leading-relaxed text-roast">
+                  This action cannot be undone.{" "}
+                  {deleteTarget.type === "all"
+                    ? "Every registration, including paid records and ticket IDs, will be permanently lost."
+                    : deleteTarget.row.payment_status === "paid"
+                    ? "This is a PAID registration. Its record and ticket ID will be permanently lost."
+                    : "This registration record will be permanently deleted."}
+                </p>
+                <div className="rounded-xl border border-amber-accent/30 bg-amber-soft/50 p-3 text-xs text-espresso">
+                  Reminder: Export Paid CSV or Paid PDF before deleting so you
+                  keep a backup of attendee records.
+                </div>
+                <div className="flex flex-wrap justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={closeDeleteConfirm}
+                    className="rounded-full border border-border-warm px-4 py-2 text-xs font-semibold text-espresso"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteStep(2)}
+                    className="rounded-full bg-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-red-800"
+                  >
+                    I understand, continue
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-4 space-y-4">
+                <label
+                  htmlFor="confirm-delete-input"
+                  className="block text-sm text-roast"
+                >
+                  Type <strong className="font-mono text-red-700">DELETE</strong>{" "}
+                  below to permanently delete:
+                </label>
+                <input
+                  id="confirm-delete-input"
+                  type="text"
+                  autoFocus
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  placeholder="DELETE"
+                  className="w-full rounded-xl border border-red-300 bg-background px-3.5 py-2.5 font-mono text-sm text-espresso focus:border-red-600 focus:outline-none"
+                />
+                <div className="flex flex-wrap justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={closeDeleteConfirm}
+                    className="rounded-full border border-border-warm px-4 py-2 text-xs font-semibold text-espresso"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deleteConfirmText !== "DELETE" || deleting}
+                    onClick={executeDelete}
+                    className="rounded-full bg-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {deleting ? "Deleting…" : "Permanently Delete"}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         ) : null}
       </dialog>

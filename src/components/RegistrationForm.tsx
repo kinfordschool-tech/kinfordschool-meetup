@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { load } from "@cashfreepayments/cashfree-js";
 import { Loader2, AlertTriangle } from "lucide-react";
-import { EVENT_CONFIG, REFERRAL_SOURCES, getCurrentPrice } from "@/lib/config";
-import { registrationSchema, type SeatAvailability } from "@/lib/validation";
+import { REFERRAL_SOURCES } from "@/lib/config";
+import { registrationSchema } from "@/lib/validation";
 import { useToast } from "@/components/ToastProvider";
 
 interface RegistrationFormProps {
-  initialSeats: SeatAvailability;
+  isSoldOut: boolean;
+  ticketPrice: number;
   cashfreeMode: "sandbox" | "production";
 }
 
@@ -28,7 +28,8 @@ type TouchedFields = Partial<Record<FieldName, boolean>>;
 const DRAFT_KEY = "cmc_register_draft";
 
 export function RegistrationForm({
-  initialSeats,
+  isSoldOut,
+  ticketPrice,
   cashfreeMode,
 }: RegistrationFormProps) {
   const router = useRouter();
@@ -49,7 +50,6 @@ export function RegistrationForm({
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
 
-  // Restore draft values if returning from a failed payment attempt
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem(DRAFT_KEY);
@@ -70,9 +70,6 @@ export function RegistrationForm({
       // Ignore storage errors
     }
   }, []);
-
-  const price = getCurrentPrice();
-  const isSoldOut = initialSeats.isSoldOut;
 
   function validateField(name: FieldName, nextValues: typeof values) {
     const parsed = registrationSchema.safeParse(nextValues);
@@ -196,29 +193,6 @@ export function RegistrationForm({
     }
   }
 
-  if (isSoldOut) {
-    return (
-      <div className="rounded-3xl border border-red-200 bg-red-50/70 p-8 text-center">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-100 text-red-700">
-          <AlertTriangle className="h-7 w-7" aria-hidden="true" />
-        </span>
-        <h2 className="mt-4 font-display text-2xl text-espresso">
-          All {EVENT_CONFIG.MAX_SEATS} Seats Are Sold Out
-        </h2>
-        <p className="mt-2 text-sm text-roast max-w-md mx-auto">
-          Registration for {EVENT_CONFIG.EVENT_NAME} ({EVENT_CONFIG.ORGANISER_BYLINE})
-          is now closed.
-        </p>
-        <Link
-          href="/"
-          className="mt-6 inline-flex items-center rounded-full bg-espresso px-6 py-2.5 text-sm font-semibold text-white hover:bg-espresso-light"
-        >
-          Back to Event Page
-        </Link>
-      </div>
-    );
-  }
-
   const inputBase =
     "mt-1.5 block w-full rounded-xl border border-border-warm bg-surface px-4 py-3 text-base text-espresso placeholder:text-roast/50 focus:border-amber-accent focus:outline-2 focus:outline-amber-accent/30 min-h-[48px]";
 
@@ -237,6 +211,16 @@ export function RegistrationForm({
       aria-labelledby="register-form-heading"
       className="space-y-5"
     >
+      {isSoldOut ? (
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50/80 p-4 text-sm font-semibold text-red-900"
+        >
+          <AlertTriangle className="h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
+          <span>Registration closed, all seats are taken</span>
+        </div>
+      ) : null}
+
       <div>
         <label htmlFor="full_name" className="block text-sm font-semibold text-espresso">
           Full name <span className="text-red-700" aria-hidden="true">*</span>
@@ -246,6 +230,7 @@ export function RegistrationForm({
           name="full_name"
           type="text"
           required
+          disabled={isSoldOut}
           autoComplete="name"
           enterKeyHint="next"
           value={values.full_name}
@@ -274,6 +259,7 @@ export function RegistrationForm({
             type="tel"
             inputMode="numeric"
             required
+            disabled={isSoldOut}
             autoComplete="tel-national"
             enterKeyHint="next"
             value={values.phone}
@@ -304,6 +290,7 @@ export function RegistrationForm({
             type="text"
             inputMode="numeric"
             required
+            disabled={isSoldOut}
             enterKeyHint="next"
             value={values.age}
             onChange={(e) => handleChange("age", e.target.value)}
@@ -330,6 +317,7 @@ export function RegistrationForm({
           name="email"
           type="email"
           required
+          disabled={isSoldOut}
           autoComplete="email"
           autoCorrect="off"
           autoCapitalize="none"
@@ -359,6 +347,7 @@ export function RegistrationForm({
           name="occupation"
           type="text"
           required
+          disabled={isSoldOut}
           autoComplete="organization"
           enterKeyHint="next"
           value={values.occupation}
@@ -384,6 +373,7 @@ export function RegistrationForm({
           id="source"
           name="source"
           required
+          disabled={isSoldOut}
           value={values.source}
           onChange={(e) => handleChange("source", e.target.value)}
           onBlur={() => handleBlur("source")}
@@ -407,16 +397,18 @@ export function RegistrationForm({
 
       <button
         type="submit"
-        disabled={submitting}
-        className="flex w-full items-center justify-center gap-2.5 rounded-full bg-espresso px-6 py-4 text-base font-semibold text-background shadow-md transition-all hover:bg-espresso-light disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-accent"
+        disabled={isSoldOut || submitting}
+        className="flex w-full items-center justify-center gap-2.5 rounded-full bg-espresso px-6 py-4 text-base font-semibold text-background shadow-md transition-all hover:bg-espresso-light disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-accent"
       >
         {submitting ? (
           <>
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
             <span>Opening checkout…</span>
           </>
+        ) : isSoldOut ? (
+          <span>Registration closed</span>
         ) : (
-          <span>Pay ₹{price}</span>
+          <span>Pay ₹{ticketPrice}</span>
         )}
       </button>
     </form>

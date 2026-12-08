@@ -11,10 +11,10 @@ import {
   Tag,
   Users,
 } from "lucide-react";
-import { EVENT_CONFIG, getCurrentPrice } from "@/lib/config";
+import { EVENT_CONFIG } from "@/lib/config";
+import { getTicketPricing } from "@/lib/settings";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { SeatsCounter } from "@/components/SeatsCounter";
 import {
   FloatingCoffeeBeans,
   LatteArtSwirl,
@@ -49,8 +49,13 @@ const EXPECT_CARDS = [
 ];
 
 export default async function HomePage() {
-  const seats = await getSeatAvailability();
-  const currentPrice = getCurrentPrice();
+  const [seats, pricing] = await Promise.all([
+    getSeatAvailability(),
+    getTicketPricing(),
+  ]);
+
+  const showDiscount =
+    pricing.regularPrice !== null && pricing.regularPrice > pricing.price;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -112,7 +117,7 @@ export default async function HomePage() {
                       disabled
                       className="inline-flex cursor-not-allowed items-center gap-2 rounded-full bg-roast/40 px-7 py-3.5 text-base font-semibold text-white"
                     >
-                      Sold Out ({EVENT_CONFIG.MAX_SEATS}/{EVENT_CONFIG.MAX_SEATS} Paid)
+                      Registration Closed
                     </button>
                   ) : (
                     <Link
@@ -127,28 +132,24 @@ export default async function HomePage() {
                   <div className="flex items-center gap-3">
                     <div className="flex items-baseline gap-2">
                       <span className="font-display text-3xl text-espresso">
-                        ₹{currentPrice}
+                        ₹{pricing.price}
                       </span>
                       <span className="text-xs font-semibold uppercase tracking-wide text-roast">
                         INR
                       </span>
-                      {EVENT_CONFIG.EARLY_BIRD_ACTIVE ? (
+                      {showDiscount ? (
                         <span className="font-display text-lg text-roast/70 line-through">
-                          ₹{EVENT_CONFIG.REGULAR_PRICE}
+                          ₹{pricing.regularPrice}
                         </span>
                       ) : null}
                     </div>
-                    {EVENT_CONFIG.EARLY_BIRD_ACTIVE ? (
+                    {showDiscount ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-amber-bright px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-white shadow-xs">
                         <Tag className="h-3 w-3" aria-hidden="true" />
                         Early Bird
                       </span>
                     ) : null}
                   </div>
-                </div>
-
-                <div className="mt-7">
-                  <SeatsCounter initialData={seats} variant="hero" />
                 </div>
               </div>
 
@@ -243,13 +244,6 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <SectionDivider icon="bean" />
-
-        {/* Live Seats Banner */}
-        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <SeatsCounter initialData={seats} variant="banner" />
-        </section>
-
         <SectionDivider icon="cup" />
 
         {/* Location Section */}
@@ -331,7 +325,7 @@ export default async function HomePage() {
 
             <details className="group rounded-2xl border border-border-warm bg-surface shadow-xs open:shadow-sm">
               <summary className="flex cursor-pointer items-center justify-between gap-4 px-6 py-4 text-left text-base font-semibold text-espresso select-none focus-visible:outline-2 focus-visible:outline-amber-accent rounded-2xl">
-                <span>What does the ₹199 cover?</span>
+                <span>What does the ₹{pricing.price} cover?</span>
                 <ChevronDown
                   className="h-5 w-5 shrink-0 text-roast transition-transform duration-200 group-open:rotate-180"
                   aria-hidden="true"
@@ -365,8 +359,9 @@ export default async function HomePage() {
                 />
               </summary>
               <div className="px-6 pb-5 pt-1 text-sm leading-relaxed text-roast">
-                You get a full refund if you cancel at least 48 hours before the
-                event, or if the organisers cancel. Read the full terms on our{" "}
+                There is no refund for cancellations by attendees. A refund is
+                given only if the organisers cancel the program. Read more on
+                our{" "}
                 <Link
                   href="/refunds"
                   className="font-semibold text-espresso underline underline-offset-4 hover:text-amber-accent"

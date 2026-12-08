@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Calendar, Clock, MapPin, Tag } from "lucide-react";
-import { EVENT_CONFIG, getCurrentPrice } from "@/lib/config";
+import { EVENT_CONFIG } from "@/lib/config";
+import { getTicketPricing } from "@/lib/settings";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { SeatsCounter } from "@/components/SeatsCounter";
 import { RegistrationForm } from "@/components/RegistrationForm";
 import { getSeatAvailability } from "@/lib/seats";
 
@@ -15,10 +15,15 @@ export const metadata: Metadata = {
 };
 
 export default async function RegisterPage() {
-  const seats = await getSeatAvailability();
-  const currentPrice = getCurrentPrice();
+  const [seats, pricing] = await Promise.all([
+    getSeatAvailability(),
+    getTicketPricing(),
+  ]);
+
   const cashfreeMode =
     process.env.CASHFREE_ENV === "production" ? "production" : "sandbox";
+  const showDiscount =
+    pricing.regularPrice !== null && pricing.regularPrice > pricing.price;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -49,16 +54,19 @@ export default async function RegisterPage() {
                   <p className="text-xs font-medium text-roast">Ticket Price</p>
                   <div className="mt-1 flex items-baseline gap-2">
                     <span className="font-display text-3xl text-espresso">
-                      ₹{currentPrice}
+                      ₹{pricing.price}
                     </span>
-                    {EVENT_CONFIG.EARLY_BIRD_ACTIVE ? (
+                    <span className="text-xs font-semibold uppercase tracking-wide text-roast">
+                      INR
+                    </span>
+                    {showDiscount ? (
                       <span className="font-display text-base text-roast/70 line-through">
-                        ₹{EVENT_CONFIG.REGULAR_PRICE}
+                        ₹{pricing.regularPrice}
                       </span>
                     ) : null}
                   </div>
                 </div>
-                {EVENT_CONFIG.EARLY_BIRD_ACTIVE ? (
+                {showDiscount ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-bright px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">
                     <Tag className="h-3 w-3" aria-hidden="true" />
                     Early Bird
@@ -81,15 +89,14 @@ export default async function RegisterPage() {
                 </div>
               </div>
             </div>
-
-            <SeatsCounter initialData={seats} variant="banner" />
           </aside>
 
           {/* Right: Form */}
           <section className="lg:col-span-7">
             <div className="rounded-3xl border border-border-warm bg-surface p-6 sm:p-8 shadow-sm">
               <RegistrationForm
-                initialSeats={seats}
+                isSoldOut={seats.isSoldOut}
+                ticketPrice={pricing.price}
                 cashfreeMode={cashfreeMode}
               />
             </div>

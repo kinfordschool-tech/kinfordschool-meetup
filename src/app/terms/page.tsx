@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
-import { EVENT_CONFIG, getCurrentPrice } from "@/lib/config";
+import { EVENT_CONFIG } from "@/lib/config";
+import { getTicketPricing } from "@/lib/settings";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Terms & Conditions",
   description: `Terms and Conditions for ${EVENT_CONFIG.EVENT_NAME} (${EVENT_CONFIG.ORGANISER_BYLINE}).`,
 };
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const pricing = await getTicketPricing();
+
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
@@ -32,8 +37,8 @@ export default function TermsPage() {
               {EVENT_CONFIG.EVENT_NAME} is {EVENT_CONFIG.ORGANISER_BYLINE}. The
               event takes place on {EVENT_CONFIG.DATE} from {EVENT_CONFIG.TIME}{" "}
               in Calicut, Kerala, and is capped at {EVENT_CONFIG.MAX_SEATS} paid
-              seats. Ticket price is ₹{getCurrentPrice()} INR. A seat is
-              confirmed only after successful payment.
+              seats. Ticket price is ₹{pricing.price} INR. A seat is confirmed
+              only after successful payment.
             </p>
           </section>
 
@@ -53,21 +58,13 @@ export default function TermsPage() {
 
           <section className="space-y-2">
             <h2 className="font-display text-xl text-espresso">
-              3. Rescheduling or Cancellation by Organiser
+              3. Cancellations &amp; Refunds
             </h2>
             <p>
+              There is no refund for cancellations by attendees.{" "}
               {EVENT_CONFIG.ORGANISER} may reschedule or cancel the event due to
-              unforeseen circumstances. If we cancel the event, every paid
-              participant will receive a 100% full refund. If we reschedule and
-              you cannot attend the new date, you may request a full refund by
-              emailing{" "}
-              <a
-                href={`mailto:${EVENT_CONFIG.CONTACT_EMAIL}`}
-                className="font-semibold underline underline-offset-2"
-              >
-                {EVENT_CONFIG.CONTACT_EMAIL}
-              </a>
-              .
+              unforeseen circumstances; a full refund is given only if the
+              organisers cancel the program.
             </p>
           </section>
 

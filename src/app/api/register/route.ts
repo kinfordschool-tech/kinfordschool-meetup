@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
-import { EVENT_CONFIG, getCurrentPrice, getPriceTier } from "@/lib/config";
+import { EVENT_CONFIG } from "@/lib/config";
+import { getTicketPricing } from "@/lib/settings";
 import { registrationSchema } from "@/lib/validation";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { createCashfreeOrder } from "@/lib/cashfree";
@@ -70,9 +71,10 @@ export async function POST(request: Request) {
     }
 
     const input = parsed.data;
-    // Price & tier ALWAYS come from server config, never from the client
-    const amount = getCurrentPrice();
-    const priceTier = getPriceTier();
+    // Price & tier ALWAYS come from the database settings on the server, never from the client
+    const pricing = await getTicketPricing();
+    const amount = pricing.price;
+    const priceTier = pricing.priceTier;
     const orderId = `cmc_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
 
     const supabase = getSupabaseAdmin();
