@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Coffee Meetup Calicut — Event Registration
 
-## Getting Started
+Single-event registration and payment website for **Coffee Meetup Calicut** (**Organised by Kinford School of Guidance**), deployed at `meetup.kinfordschool.com`.
 
-First, run the development server:
+## Tech Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Framework:** Next.js 15 (App Router), TypeScript, Tailwind CSS v4
+- **Database:** Supabase (Postgres with RLS enabled and atomic advisory-lock seat reservation)
+- **Payments:** Cashfree Payment Gateway (Drop-in JS Checkout + Server-side Orders + Signed Webhook)
+- **Admin Auth:** `jose` signed `httpOnly` `sameSite=strict` session cookies + IP rate limiting
+- **Hosting:** Render (Web Service)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 1. Local Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Copy `.env.example` to `.env.local` and fill in your credentials:
+   ```bash
+   cp .env.example .env.local
+   ```
+3. Edit event details, pricing, venue, and contact info in [`src/config/event.ts`](src/config/event.ts).
+4. Start the dev server:
+   ```bash
+   npm run dev
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 2. Environment Variables
 
-## Learn More
+| Variable | Description |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Public URL without trailing slash (e.g. `https://meetup.kinfordschool.com`) |
+| `SUPABASE_URL` | Supabase project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server-only, never expose client-side) |
+| `CASHFREE_APP_ID` | Cashfree Payment Gateway App ID |
+| `CASHFREE_SECRET_KEY` | Cashfree Payment Gateway Secret Key |
+| `CASHFREE_ENV` | `sandbox` or `production` |
+| `ADMIN_PASSWORD` | Password for `/admin/login` (never hardcode in code) |
+| `ADMIN_SESSION_SECRET` | Random secret (>= 16 chars, recommended 32+ chars) for signing admin cookies |
 
-To learn more about Next.js, take a look at the following resources:
+## 3. Supabase SQL Migration
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Open your Supabase project → **SQL Editor**.
+2. Paste and run the contents of [`supabase/migrations/001_init.sql`](supabase/migrations/001_init.sql).
+3. This creates:
+   - The `public.registrations` table with RLS enabled and **no public policies**.
+   - `get_seat_counts(p_max_seats)` to expire stale 10-minute holds and return live seat counts.
+   - `reserve_registration_seat(...)` using `pg_advisory_xact_lock` so two concurrent checkouts cannot claim the last seat.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 4. Cashfree Webhook Configuration
 
-## Deploy on Vercel
+In your **Cashfree Merchant Dashboard → Developers → Webhooks**:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Webhook URL:** `https://meetup.kinfordschool.com/api/cashfree/webhook`
+- **Events:** Enable `PAYMENT_SUCCESS_WEBHOOK`, `PAYMENT_FAILED_WEBHOOK`, and `PAYMENT_USER_DROPPED_WEBHOOK`.
+- **Signature Verification:** Verified server-side using `x-webhook-signature` and `x-webhook-timestamp` with `CASHFREE_SECRET_KEY`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 5. Deploy on Render
+
+1. Push this repository to GitHub/GitLab.
+2. In Render, click **New → Web Service** and connect the repository.
+3. Configure:
+   - **Runtime:** Node
+   - **Build Command:** `npm install && npm run build`
+   - **Start Command:** `npm run start`
+4. Add all environment variables from `.env.example` under **Environment** (set `CASHFREE_ENV=production` and `NEXT_PUBLIC_SITE_URL=https://meetup.kinfordschool.com`).
+5. Add custom domain `meetup.kinfordschool.com` in Render **Settings → Custom Domains** and update your DNS records.
+
+## Scripts
+
+- `npm run dev` — Local development server
+- `npm run lint` — ESLint check
+- `npx tsc --noEmit` — TypeScript typecheck
+- `npm run build` — Production build
