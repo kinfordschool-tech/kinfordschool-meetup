@@ -107,6 +107,41 @@ export async function fetchCashfreeOrder(
   }
 }
 
+export async function checkCashfreeCredentials(): Promise<{
+  ok: boolean;
+  message: string;
+}> {
+  try {
+    const res = await fetch(
+      `${getCashfreeBaseUrl()}/orders/healthcheck_nonexistent_order`,
+      {
+        method: "GET",
+        headers: getCashfreeHeaders(),
+        cache: "no-store",
+      }
+    );
+
+    // 404 means authentication succeeded and Cashfree recognized the request
+    if (res.status === 200 || res.status === 404) {
+      return {
+        ok: true,
+        message: `Authenticated (${process.env.CASHFREE_ENV === "production" ? "production" : "sandbox"})`,
+      };
+    }
+
+    const body = await res.json().catch(() => null);
+    return {
+      ok: false,
+      message: body?.message || `HTTP ${res.status}`,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message: err instanceof Error ? err.message : "Cashfree unreachable",
+    };
+  }
+}
+
 export function verifyCashfreeWebhookSignature(
   rawBody: string,
   signature: string | null,

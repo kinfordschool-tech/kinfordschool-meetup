@@ -5,11 +5,47 @@ import { registrationSchema } from "@/lib/validation";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { createCashfreeOrder } from "@/lib/cashfree";
 
+type InternalErrorCode =
+  | "db_unreachable"
+  | "table_missing"
+  | "permission_denied"
+  | "seats_full"
+  | "duplicate_phone"
+  | "cashfree_failed";
+
+function classifySupabaseError(err: {
+  code?: string;
+  message?: string;
+  details?: string;
+  hint?: string;
+}): InternalErrorCode {
+  const code = (err.code || "").toUpperCase();
+  const msg = (err.message || "").toLowerCase();
+
+  if (code === "42501" || msg.includes("permission denied") || msg.includes("rls")) {
+    return "permission_denied";
+  }
+  if (
+    code === "42P01" ||
+    code === "PGRST202" ||
+    code === "PGRST205" ||
+    msg.includes("does not exist") ||
+    msg.includes("could not find the function") ||
+    msg.includes("schema cache")
+  ) {
+    return "table_missing";
+  }
+  return "db_unreachable";
+}
+
 export async function POST(request: Request) {
   try {
     if (!isSupabaseConfigured()) {
+      console.error("[/api/register] internal_code=db_unreachable", {
+        message: "Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY",
+      });
       return NextResponse.json(
-        { error: "Database is not configured yet." },
+        { error: "Unable to reserve a seat right now. Please try again." },
         { status: 503 }
       );
     }
@@ -57,8 +93,24 @@ export async function POST(request: Request) {
       }
     );
 
-    if (reserveError || !Array.isArray(reserveRows) || reserveRows.length === 0) {
-      console.error("Seat reservation RPC error:", reserveError);
+    if (reserveError) {
+      const internalCode = classifySupabaseError(reserveError);
+      console.error(`[/api/register] internal_code=${internalCode}`, {
+        message: reserveError.message,
+        code: reserveError.code,
+        details: reserveError.details,
+        hint: reserveError.hint,
+      });
+      return NextResponse.json(
+        { error: "Unable to reserve a seat right now. Please try again." },
+        { status: 500 }
+      );
+    }
+
+    if (!Array.isArray(reserveRows) || reserveRows.length === 0) {
+      console.error("[/api/register] internal_code=db_unreachable", {
+        message: "reserve_registration_seat returned empty result",
+      });
       return NextResponse.json(
         { error: "Unable to reserve a seat right now. Please try again." },
         { status: 500 }
@@ -73,13 +125,23 @@ export async function POST(request: Request) {
     };
 
     if (!reservation.ok || !reservation.registration_id || !reservation.expires_at) {
-      const message =
-        reservation.reason === "DUPLICATE_PHONE"
-          ? "This phone number is already registered or has an active checkout."
-          : reservation.reason === "SOLD_OUT"
-          ? `Sold out! All ${EVENT_CONFIG.MAX_SEATS} seats have been booked.`
-          : "All remaining seats are currently held in active checkouts. Please try again in a few minutes.";
-      return NextResponse.json({ error: message }, { status: 409 });
+      if (reservation.reason === "DUPLICATE_PHONE") {
+        console.warn("[/api/register] internal_code=duplicate_phone", {
+          orderId,
+        });
+        return NextResponse.json(
+          { error: "This number is already registered" },
+          { status: 409 }
+        );
+      }
+
+      console.warn("[/api/register] internal_code=seats_full", {
+        reason: reservation.reason,
+      });
+      return NextResponse.json(
+        { error: "Sorry, all 30 seats are taken" },
+        { status: 409 }
+      );
     }
 
     try {
@@ -99,7 +161,11 @@ export async function POST(request: Request) {
         registration_id: reservation.registration_id,
       });
     } catch (cfErr) {
-      console.error("Cashfree order creation failed:", cfErr);
+      console.error("[/api/register] internal_code=cashfree_failed", {
+        message: cfErr instanceof Error ? cfErr.message : String(cfErr),
+        orderId,
+      });
+
       await supabase
         .from("registrations")
         .update({ payment_status: "failed" })
@@ -109,15 +175,17 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Payment gateway could not be initialized. Your seat was not charged; please try again.",
+            "Payment checkout could not be started right now. Please try again.",
         },
         { status: 502 }
       );
     }
   } catch (err) {
-    console.error("Unexpected /api/register error:", err);
+    console.error("[/api/register] internal_code=db_unreachable", {
+      message: err instanceof Error ? err.message : String(err),
+    });
     return NextResponse.json(
-      { error: "Something went wrong. Please try again." },
+      { error: "Unable to reserve a seat right now. Please try again." },
       { status: 500 }
     );
   }

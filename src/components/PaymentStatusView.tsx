@@ -3,10 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  Calendar,
-  Clock,
   Loader2,
-  MapPin,
   MessageCircle,
   RotateCcw,
   Ticket,
@@ -84,8 +81,8 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
 
   if (data.status === "paid") {
     return (
-      <div className="rounded-3xl border border-emerald-700/20 bg-surface p-6 sm:p-10 shadow-md">
-        <div className="flex flex-col items-center text-center">
+      <div className="rounded-3xl border border-emerald-700/20 bg-surface p-6 sm:p-10 shadow-md text-center">
+        <div className="flex flex-col items-center">
           <svg
             viewBox="0 0 52 52"
             className="h-20 w-20 text-emerald-700"
@@ -114,64 +111,23 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
           <h1 className="mt-5 font-display text-3xl text-espresso sm:text-4xl">
             Payment confirmed
           </h1>
-          <p className="mt-2 max-w-md text-sm leading-relaxed text-roast">
-            Your ticket has been sent to{" "}
-            <strong className="text-espresso">{data.email}</strong>. Check your
-            inbox and spam folder.
+          <p className="mt-3 max-w-md text-sm leading-relaxed text-roast">
+            You&apos;re invited to Coffee Meetup Calicut. Your invite has been
+            sent to <strong className="text-espresso">{data.email}</strong>. The
+            venue will be shared to your WhatsApp.
           </p>
         </div>
 
-        {/* Ticket Card */}
-        <div className="mt-8 rounded-2xl border border-border-warm bg-espresso p-6 text-background shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-amber-soft">
-                {EVENT_CONFIG.ORGANISER_BYLINE}
-              </p>
-              <p className="mt-1 font-display text-2xl text-white">
-                {EVENT_CONFIG.EVENT_NAME}
-              </p>
-            </div>
-            <div className="rounded-xl bg-white/10 px-3.5 py-2 text-right">
-              <p className="text-[11px] uppercase tracking-wider text-amber-soft flex items-center justify-end gap-1">
-                <Ticket className="h-3 w-3" aria-hidden="true" />
-                <span>Ticket ID</span>
-              </p>
-              <p className="font-mono text-base font-bold text-white">
-                {data.ticket_id || "KCM-0001"}
-              </p>
-            </div>
+        <div className="mx-auto mt-7 inline-flex items-center gap-3 rounded-2xl border border-border-warm bg-espresso px-6 py-4 text-background shadow-sm">
+          <Ticket className="h-5 w-5 text-amber-bright" aria-hidden="true" />
+          <div className="text-left">
+            <p className="text-[11px] uppercase tracking-wider text-amber-soft">
+              Ticket ID
+            </p>
+            <p className="font-mono text-lg font-bold text-white">
+              {data.ticket_id || "KCM-0001"}
+            </p>
           </div>
-
-          <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-xs text-background/70">Name</dt>
-              <dd className="mt-0.5 font-semibold text-white">
-                {data.full_name}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-background/70">Date</dt>
-              <dd className="mt-0.5 font-semibold text-white flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-amber-bright" aria-hidden="true" />
-                <span>{EVENT_CONFIG.DATE}</span>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-background/70">Time</dt>
-              <dd className="mt-0.5 font-semibold text-white flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-amber-bright" aria-hidden="true" />
-                <span>{EVENT_CONFIG.TIME}</span>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-background/70">Venue</dt>
-              <dd className="mt-0.5 font-semibold text-amber-soft flex items-start gap-1.5">
-                <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-bright" aria-hidden="true" />
-                <span>Venue details will be sent to your email and WhatsApp</span>
-              </dd>
-            </div>
-          </dl>
         </div>
 
         <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -213,7 +169,6 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
     );
   }
 
-  // Failed, expired, not found, or polling timed out
   return (
     <div className="rounded-3xl border border-amber-accent/30 bg-surface p-8 sm:p-10 text-center shadow-sm">
       <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-red-700 border border-red-200">

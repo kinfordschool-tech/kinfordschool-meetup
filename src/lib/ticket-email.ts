@@ -1,5 +1,4 @@
 import { Resend } from "resend";
-import QRCode from "qrcode";
 import { EVENT_CONFIG } from "@/lib/config";
 import { getSupabaseAdmin, type RegistrationRow } from "@/lib/supabase";
 
@@ -11,6 +10,16 @@ function escapeHtml(str: string): string {
     .replace(/"/g, "&quot;");
 }
 
+const INLINE_LOGO_SVG = `<svg width="44" height="44" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#2C1810"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="#B7834F" stroke-opacity="0.3" stroke-width="1.5"/>
+  <path d="M24 27C23.4 23.2 24.4 18.8 24 14.5M24.2 21.4C26.2 19.6 28.1 17.6 29.4 15.6M24.4 21.2C26.4 22.8 28.2 24.6 29.2 26.5" stroke="#FAF6F0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M36 27C34.8 24.4 37.2 21.6 35.8 18.8C34.9 17 35.4 15.4 36.6 14.2" stroke="#FAF6F0" stroke-opacity="0.82" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M17.5 31.5H42.5V37.5C42.5 44.1 37.1 48.5 30 48.5C22.9 48.5 17.5 44.1 17.5 37.5V31.5Z" fill="#E8B040"/>
+  <path d="M42.5 34.2H45.2C47.8 34.2 49.4 35.9 49.4 38.4C49.4 40.9 47.8 42.6 45.2 42.6H41.6" stroke="#E8B040" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14 51.5H46" stroke="#FAF6F0" stroke-opacity="0.88" stroke-width="2" stroke-linecap="round"/>
+</svg>`;
+
 export async function sendTicketEmailIfNeeded(
   registration: RegistrationRow,
   options?: { forceResend?: boolean }
@@ -21,7 +30,7 @@ export async function sendTicketEmailIfNeeded(
 
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
-    console.warn("RESEND_API_KEY is not set; skipping ticket email.");
+    console.warn("RESEND_API_KEY is not set; skipping invite email.");
     return { sent: false, error: "RESEND_API_KEY not configured" };
   }
 
@@ -35,80 +44,60 @@ export async function sendTicketEmailIfNeeded(
   const replyTo =
     process.env.EMAIL_REPLY_TO || EVENT_CONFIG.CONTACT_EMAIL;
 
-  try {
-    const qrBuffer = await QRCode.toBuffer(registration.ticket_id, {
-      type: "png",
-      width: 240,
-      margin: 2,
-      color: {
-        dark: "#2C1810",
-        light: "#FAF6F0",
-      },
-    });
+  const firstName =
+    registration.full_name.trim().split(/\s+/)[0] || registration.full_name;
+  const safeFirstName = escapeHtml(firstName);
+  const safePhone = escapeHtml(registration.phone);
+  const safeTicket = escapeHtml(registration.ticket_id);
 
-    const resend = new Resend(apiKey);
-    const safeName = escapeHtml(registration.full_name);
-    const safeTicket = escapeHtml(registration.ticket_id);
+  const text = [
+    `Hi ${firstName},`,
+    `You're invited to Coffee Meetup Calicut.`,
+    `Sunday, 13 December 2026, 10:00 AM to 12:30 PM.`,
+    `The venue will be shared to your WhatsApp (${registration.phone}).`,
+    `Ticket ID: ${registration.ticket_id}`,
+    `Organised by Kinford School of Guidance.`,
+    `Questions? WhatsApp +91 96563 24645.`,
+  ].join("\n");
 
-    const html = `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#FAF6F0; padding:32px 16px; color:#2C1810;">
-        <div style="max-width:540px; margin:0 auto; background:#FFFFFF; border:1px solid #E6DACB; border-radius:20px; overflow:hidden;">
-          <div style="background:#2C1810; color:#FAF6F0; padding:24px 28px;">
-            <p style="margin:0; font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:#FEF3C7;">
-              ${escapeHtml(EVENT_CONFIG.ORGANISER_BYLINE)}
-            </p>
-            <h1 style="margin:6px 0 0; font-size:24px; font-weight:700; color:#FFFFFF;">
-              ${escapeHtml(EVENT_CONFIG.EVENT_NAME)}
-            </h1>
-          </div>
-
-          <div style="padding:28px;">
-            <p style="margin:0 0 12px; font-size:16px;">Hi ${safeName},</p>
-            <p style="margin:0 0 20px; font-size:14px; line-height:1.6; color:#6B4E3D;">
-              Your seat is confirmed. Show this ticket ID or QR code at check-in on Sunday morning.
-            </p>
-
-            <div style="background:#FAF6F0; border:1px solid #E6DACB; border-radius:14px; padding:18px; margin-bottom:22px;">
-              <p style="margin:0 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#6B4E3D;">
-                Ticket ID
-              </p>
-              <p style="margin:0 0 14px; font-size:22px; font-weight:700; font-family:monospace; color:#2C1810;">
-                ${safeTicket}
-              </p>
-              <p style="margin:0 0 6px; font-size:14px;"><strong>Date:</strong> ${escapeHtml(EVENT_CONFIG.DATE)}</p>
-              <p style="margin:0 0 6px; font-size:14px;"><strong>Time:</strong> ${escapeHtml(EVENT_CONFIG.TIME)}</p>
-              <p style="margin:0; font-size:14px;"><strong>Venue:</strong> Venue details will follow by email and WhatsApp</p>
-            </div>
-
-            <div style="text-align:center; margin-bottom:22px;">
-              <img src="cid:ticket-qr" alt="Ticket QR Code ${safeTicket}" width="180" height="180" style="border-radius:12px; border:1px solid #E6DACB;" />
-            </div>
-
-            <p style="margin:0; font-size:13px; line-height:1.6; color:#6B4E3D;">
-              Questions? Call or WhatsApp us at <strong>${escapeHtml(EVENT_CONFIG.CONTACT_PHONE)}</strong> or reply to this email (${escapeHtml(replyTo)}).
-            </p>
-          </div>
-
-          <div style="background:#F3ECE1; padding:16px 28px; font-size:12px; color:#6B4E3D;">
-            ${escapeHtml(EVENT_CONFIG.ORGANISER_BYLINE)}
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#FAF6F0; padding:32px 16px; color:#2C1810;">
+      <div style="max-width:520px; margin:0 auto; background:#FFFFFF; border:1px solid #E6DACB; border-radius:20px; overflow:hidden;">
+        <div style="background:#2C1810; color:#FAF6F0; padding:22px 26px; display:flex; align-items:center; gap:14px;">
+          ${INLINE_LOGO_SVG}
+          <div style="margin-left:14px;">
+            <p style="margin:0; font-size:18px; font-weight:700; color:#FFFFFF;">Coffee Meetup Calicut</p>
+            <p style="margin:3px 0 0; font-size:12px; color:#FEF3C7;">Organised by Kinford School of Guidance</p>
           </div>
         </div>
-      </div>
-    `;
 
+        <div style="padding:26px; font-size:15px; line-height:1.7; color:#2C1810;">
+          <p style="margin:0 0 12px;">Hi ${safeFirstName},</p>
+          <p style="margin:0 0 12px;">You're invited to Coffee Meetup Calicut.</p>
+          <p style="margin:0 0 12px;">Sunday, 13 December 2026, 10:00 AM to 12:30 PM.</p>
+          <p style="margin:0 0 16px;">The venue will be shared to your WhatsApp (${safePhone}).</p>
+
+          <div style="background:#FAF6F0; border:1px solid #E6DACB; border-radius:12px; padding:14px 18px; margin-bottom:18px;">
+            <span style="font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#6B4E3D;">Ticket ID</span><br/>
+            <strong style="font-family:monospace; font-size:20px; color:#2C1810;">${safeTicket}</strong>
+          </div>
+
+          <p style="margin:0 0 6px; font-size:14px; color:#6B4E3D;">Organised by Kinford School of Guidance.</p>
+          <p style="margin:0; font-size:14px; color:#6B4E3D;">Questions? WhatsApp +91 96563 24645.</p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  try {
+    const resend = new Resend(apiKey);
     const { error } = await resend.emails.send({
       from,
       to: registration.email,
       replyTo,
-      subject: `Your seat is confirmed | ${EVENT_CONFIG.EVENT_NAME}`,
+      subject: "You're invited | Coffee Meetup Calicut",
+      text,
       html,
-      attachments: [
-        {
-          filename: `${registration.ticket_id}.png`,
-          content: qrBuffer,
-          contentId: "ticket-qr",
-        },
-      ],
     });
 
     if (error) {
@@ -124,7 +113,7 @@ export async function sendTicketEmailIfNeeded(
 
     return { sent: true };
   } catch (err) {
-    console.error("Ticket email send failed:", err);
+    console.error("Invite email send failed:", err);
     return {
       sent: false,
       error: err instanceof Error ? err.message : "Unknown email error",

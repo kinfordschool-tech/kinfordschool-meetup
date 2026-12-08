@@ -4,11 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
+  Copy,
   Download,
   LogOut,
   Mail,
+  MessageCircle,
   RefreshCw,
   Search,
+  ShieldCheck,
   X,
   XCircle,
 } from "lucide-react";
@@ -16,6 +19,17 @@ import { EVENT_CONFIG } from "@/lib/config";
 import type { RegistrationRow } from "@/lib/supabase";
 import { Logo } from "@/components/Logo";
 import { useToast } from "@/components/ToastProvider";
+
+interface HealthResponse {
+  ok: boolean;
+  env: { name: string; ok: boolean }[];
+  checks: {
+    supabaseConnection: { ok: boolean; message: string };
+    tableExists: { ok: boolean; message: string };
+    insertDeleteTest: { ok: boolean; message: string };
+    cashfree: { ok: boolean; message: string };
+  };
+}
 
 function csvEscape(value: string | number | null | undefined): string {
   const str = String(value ?? "");
@@ -55,6 +69,9 @@ export function AdminDashboard() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
 
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [healthLoading, setHealthLoading] = useState(true);
+
   const [selected, setSelected] = useState<RegistrationRow | null>(null);
   const [pendingAction, setPendingAction] = useState<
     "mark_paid" | "mark_cancelled" | null
@@ -90,9 +107,25 @@ export function AdminDashboard() {
     }
   }, [router, toast]);
 
+  const fetchHealth = useCallback(async () => {
+    setHealthLoading(true);
+    try {
+      const res = await fetch("/api/admin/health", { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as HealthResponse;
+        setHealth(data);
+      }
+    } catch {
+      // Ignore transient error
+    } finally {
+      setHealthLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     fetchRegistrations();
-  }, [fetchRegistrations]);
+    fetchHealth();
+  }, [fetchRegistrations, fetchHealth]);
 
   const stats = useMemo(() => {
     const now = Date.now();
@@ -187,13 +220,40 @@ export function AdminDashboard() {
           action === "mark_paid"
             ? "Marked as Paid"
             : action === "resend_ticket"
-            ? "Ticket email sent"
+            ? "Invite email sent"
             : "Registration Cancelled",
       });
     } catch {
       toast({ variant: "error", title: "Network error" });
     } finally {
       setUpdating(false);
+    }
+  }
+
+  async function copyPaidWhatsAppNumbers() {
+    const paidNumbers = registrations
+      .filter((r) => r.payment_status === "paid")
+      .map((r) => `+91${r.phone}`);
+
+    if (paidNumbers.length === 0) {
+      toast({
+        variant: "info",
+        title: "No paid registrations yet",
+      });
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(paidNumbers.join("\n"));
+      toast({
+        variant: "success",
+        title: `Copied ${paidNumbers.length} WhatsApp number(s)`,
+      });
+    } catch {
+      toast({
+        variant: "error",
+        title: "Could not copy to clipboard",
+      });
     }
   }
 
@@ -286,7 +346,10 @@ export function AdminDashboard() {
           <div className="flex items-center gap-2.5">
             <button
               type="button"
-              onClick={fetchRegistrations}
+              onClick={() => {
+                fetchRegistrations();
+                fetchHealth();
+              }}
               disabled={loading}
               className="inline-flex items-center gap-1.5 rounded-full border border-border-warm bg-surface px-4 py-2 text-xs font-semibold text-espresso hover:bg-surface-muted disabled:opacity-60"
             >
@@ -308,7 +371,7 @@ export function AdminDashboard() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-8">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
         {/* Stat Cards */}
         <section
           aria-label="Registration statistics"
@@ -347,6 +410,88 @@ export function AdminDashboard() {
               {stats.failed}
             </p>
           </div>
+        </section>
+
+        {/* System Check Card */}
+        <section
+          aria-label="System check"
+          className="rounded-2xl border border-border-warm bg-surface p-4 sm:p-5 shadow-xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <ShieldCheck
+                className={`h-4 w-4 ${
+                  health?.ok ? "text-emerald-700" : "text-amber-accent"
+                }`}
+                aria-hidden="true"
+              />
+              <h2 className="text-sm font-semibold text-espresso">
+                System check
+              </h2>
+              {health ? (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                    health.ok
+                      ? "bg-emerald-100 text-emerald-900"
+                      : "bg-red-100 text-red-900"
+                  }`}
+                >
+                  {health.ok ? "All checks passed" : "Action needed"}
+                </span>
+              ) : null}
+            </div>
+            <button
+              type="button"
+              onClick={fetchHealth}
+              disabled={healthLoading}
+              className="text-xs font-semibold text-amber-accent hover:underline disabled:opacity-50"
+            >
+              {healthLoading ? "Checking…" : "Re-run check"}
+            </button>
+          </div>
+
+          {health ? (
+            <div className="mt-3 space-y-2.5">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+                {[
+                  { label: "Supabase", ...health.checks.supabaseConnection },
+                  { label: "Table", ...health.checks.tableExists },
+                  { label: "Write/Delete", ...health.checks.insertDeleteTest },
+                  { label: "Cashfree", ...health.checks.cashfree },
+                ].map((c) => (
+                  <div
+                    key={c.label}
+                    className={`rounded-xl border px-3 py-2 ${
+                      c.ok
+                        ? "border-emerald-200 bg-emerald-50/60 text-emerald-950"
+                        : "border-red-200 bg-red-50/60 text-red-950"
+                    }`}
+                  >
+                    <div className="font-semibold">
+                      {c.label}: {c.ok ? "PASS" : "FAIL"}
+                    </div>
+                    <div className="opacity-80 truncate" title={c.message}>
+                      {c.message}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-1.5 text-[11px]">
+                {health.env.map((e) => (
+                  <span
+                    key={e.name}
+                    className={`rounded-md border px-2 py-0.5 font-mono ${
+                      e.ok
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                        : "border-red-200 bg-red-50 text-red-900"
+                    }`}
+                  >
+                    {e.name}: {e.ok ? "ok" : "missing"}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </section>
 
         {/* Filters & Export */}
@@ -397,6 +542,14 @@ export function AdminDashboard() {
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
+                onClick={copyPaidWhatsAppNumbers}
+                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/30 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
+              >
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Copy all paid WhatsApp numbers</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => exportCsv(true)}
                 className="inline-flex items-center gap-1.5 rounded-full bg-amber-accent px-4 py-2.5 text-xs font-semibold text-white hover:bg-amber-bright"
               >
@@ -432,6 +585,7 @@ export function AdminDashboard() {
                   <th className="px-4 py-3.5">Ticket</th>
                   <th className="px-4 py-3.5">Attendee</th>
                   <th className="px-4 py-3.5">Contact</th>
+                  <th className="px-4 py-3.5">WhatsApp</th>
                   <th className="px-4 py-3.5">Amount</th>
                   <th className="px-4 py-3.5">Status</th>
                   <th className="px-4 py-3.5">Email</th>
@@ -441,13 +595,13 @@ export function AdminDashboard() {
               <tbody className="divide-y divide-border-warm">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-12 text-center text-roast">
+                    <td colSpan={8} className="px-4 py-12 text-center text-roast">
                       Loading registrations…
                     </td>
                   </tr>
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-12 text-center text-roast">
+                    <td colSpan={8} className="px-4 py-12 text-center text-roast">
                       No registrations match your filters.
                     </td>
                   </tr>
@@ -472,6 +626,18 @@ export function AdminDashboard() {
                           {row.phone}
                         </div>
                         <div className="text-xs text-roast">{row.email}</div>
+                      </td>
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <a
+                          href={`https://wa.me/91${row.phone}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
+                        >
+                          <MessageCircle className="h-3 w-3" aria-hidden="true" />
+                          <span>WhatsApp</span>
+                        </a>
                       </td>
                       <td className="px-4 py-3.5 font-mono font-semibold text-espresso whitespace-nowrap">
                         ₹{row.amount}
@@ -588,7 +754,7 @@ export function AdminDashboard() {
                 <dd className="text-xs">{formatDateTime(selected.paid_at)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-roast">Ticket Email Sent</dt>
+                <dt className="text-xs text-roast">Invite Email Sent</dt>
                 <dd className="text-xs">
                   {formatDateTime(selected.email_sent_at)}
                 </dd>
@@ -601,7 +767,7 @@ export function AdminDashboard() {
                 <div className="rounded-2xl border border-amber-accent/30 bg-amber-soft/50 p-4">
                   <p className="text-sm font-semibold text-espresso">
                     {pendingAction === "mark_paid"
-                      ? "Confirm marking this registration as PAID (assigns ticket ID and sends email)?"
+                      ? "Confirm marking this registration as PAID (assigns ticket ID and sends invite email)?"
                       : "Confirm cancelling this registration (marks as failed)?"}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -634,7 +800,7 @@ export function AdminDashboard() {
                     >
                       <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>
-                        {updating ? "Sending…" : "Resend ticket email"}
+                        {updating ? "Sending…" : "Resend invite email"}
                       </span>
                     </button>
                   ) : (
