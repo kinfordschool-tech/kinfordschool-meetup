@@ -1,11 +1,10 @@
 export const EVENT_CONFIG = {
-  EVENT_NAME: "Coffee Meetup Calicut",
+  EVENT_NAME: "Founders Roundtable",
   ORGANISER: "Kinford School of Guidance",
   ORGANISER_BYLINE: "Organised by Kinford School of Guidance",
-  TAGLINE:
-    "30 people. One Sunday morning. Good coffee and real conversation. Organised by Kinford School of Guidance.",
+  TAGLINE: "30 early founders. One room. Real problems, honest answers.",
 
-  DATE: "Sunday, 13 December 2026",
+  DATE: "13 December 2026",
   TIME: "10:00 AM to 12:30 PM IST",
 
   VENUE_LINE: "Venue shared after you register",

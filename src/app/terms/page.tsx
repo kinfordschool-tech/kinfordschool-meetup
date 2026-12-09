@@ -18,7 +18,7 @@ export default async function TermsPage() {
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="flex-1 mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
-        <p className="text-xs font-bold uppercase tracking-widest text-amber-accent">
+        <p className="text-xs font-bold uppercase tracking-widest text-kinford-red">
           {EVENT_CONFIG.ORGANISER_BYLINE}
         </p>
         <h1 className="mt-2 font-display text-3xl text-espresso sm:text-4xl">

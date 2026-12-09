@@ -17,19 +17,19 @@ export const metadata: Metadata = {
     default: `${EVENT_CONFIG.EVENT_NAME} | ${EVENT_CONFIG.ORGANISER_BYLINE}`,
     template: `%s | ${EVENT_CONFIG.EVENT_NAME}`,
   },
-  description: `30 people. One Sunday morning in Calicut. ${EVENT_CONFIG.DATE}, ${EVENT_CONFIG.TIME}. ${EVENT_CONFIG.ORGANISER_BYLINE}.`,
+  description: `30 early founders. One room. Real problems, honest answers. ${EVENT_CONFIG.DATE}, ${EVENT_CONFIG.TIME}. ${EVENT_CONFIG.ORGANISER_BYLINE}.`,
   openGraph: {
     type: "website",
     locale: "en_IN",
     url: siteUrl,
     siteName: EVENT_CONFIG.EVENT_NAME,
     title: `${EVENT_CONFIG.EVENT_NAME} (${EVENT_CONFIG.ORGANISER_BYLINE})`,
-    description: `30 people. One Sunday morning in Calicut. ${EVENT_CONFIG.DATE}, ${EVENT_CONFIG.TIME}.`,
+    description: `30 early founders. One room. Real problems, honest answers. ${EVENT_CONFIG.DATE}, ${EVENT_CONFIG.TIME}.`,
   },
   twitter: {
     card: "summary_large_image",
     title: `${EVENT_CONFIG.EVENT_NAME} | ${EVENT_CONFIG.ORGANISER_BYLINE}`,
-    description: `30 people. One Sunday morning in Calicut. ${EVENT_CONFIG.DATE}, ${EVENT_CONFIG.TIME}.`,
+    description: `30 early founders. One room. Real problems, honest answers. ${EVENT_CONFIG.DATE}, ${EVENT_CONFIG.TIME}.`,
   },
 };
 
@@ -40,7 +40,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col antialiased selection:bg-amber-soft selection:text-espresso">
+      <body className="min-h-screen flex flex-col antialiased selection:bg-kinford-yellow-soft selection:text-espresso">
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

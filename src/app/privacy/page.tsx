@@ -13,7 +13,7 @@ export default function PrivacyPage() {
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="flex-1 mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
-        <p className="text-xs font-bold uppercase tracking-widest text-amber-accent">
+        <p className="text-xs font-bold uppercase tracking-widest text-kinford-red">
           {EVENT_CONFIG.ORGANISER_BYLINE}
         </p>
         <h1 className="mt-2 font-display text-3xl font-bold text-espresso sm:text-4xl">
@@ -40,7 +40,7 @@ export default function PrivacyPage() {
             <p>
               Your details are used solely by {EVENT_CONFIG.ORGANISER} to manage event
               capacity, verify your payment, send venue or schedule updates, and check
-              you in at the door. We never sell or rent your personal information.
+              check-in at the venue. We never sell or rent your personal information.
             </p>
           </section>
 

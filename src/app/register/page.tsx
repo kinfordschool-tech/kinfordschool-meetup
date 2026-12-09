@@ -35,7 +35,7 @@ export default async function RegisterPage() {
           {/* Left: Summary */}
           <aside className="lg:col-span-5 space-y-6">
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-amber-accent">
+              <p className="text-xs font-bold uppercase tracking-widest text-kinford-red">
                 {EVENT_CONFIG.ORGANISER_BYLINE}
               </p>
               <h1
@@ -45,7 +45,7 @@ export default async function RegisterPage() {
                 Reserve your seat
               </h1>
               <p className="mt-2 text-sm leading-relaxed text-roast">
-                Fill in your details and pay to lock your seat.
+                Fill in your details and pay to lock your seat at the table.
               </p>
             </div>
 
@@ -68,7 +68,7 @@ export default async function RegisterPage() {
                   </div>
                 </div>
                 {showDiscount ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-bright px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-kinford-yellow px-3 py-1 text-xs font-bold uppercase tracking-wide text-espresso">
                     <Tag className="h-3 w-3" aria-hidden="true" />
                     Early Bird
                   </span>
@@ -77,15 +77,15 @@ export default async function RegisterPage() {
 
               <div className="space-y-3 text-sm text-espresso">
                 <div className="flex items-start gap-3">
-                  <Calendar className="h-4 w-4 shrink-0 text-amber-accent mt-0.5" aria-hidden="true" />
+                  <Calendar className="h-4 w-4 shrink-0 text-kinford-red mt-0.5" aria-hidden="true" />
                   <span>{EVENT_CONFIG.DATE}</span>
                 </div>
                 <div className="flex items-start gap-3">
-                  <Clock className="h-4 w-4 shrink-0 text-amber-accent mt-0.5" aria-hidden="true" />
+                  <Clock className="h-4 w-4 shrink-0 text-kinford-red mt-0.5" aria-hidden="true" />
                   <span>{EVENT_CONFIG.TIME}</span>
                 </div>
                 <div className="flex items-start gap-3">
-                  <MapPin className="h-4 w-4 shrink-0 text-amber-accent mt-0.5" aria-hidden="true" />
+                  <MapPin className="h-4 w-4 shrink-0 text-kinford-red mt-0.5" aria-hidden="true" />
                   <span>{EVENT_CONFIG.VENUE_LINE}</span>
                 </div>
               </div>

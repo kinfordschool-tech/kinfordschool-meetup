@@ -147,9 +147,9 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
         </div>
 
         <div className="mx-auto mt-7 max-w-md rounded-2xl border border-border-warm bg-espresso p-5 text-left text-background shadow-sm">
-          <div className="flex items-center justify-between border-b border-white/15 pb-3 text-xs uppercase tracking-wider text-amber-soft">
+          <div className="flex items-center justify-between border-b border-white/15 pb-3 text-xs uppercase tracking-wider text-kinford-yellow">
             <span className="flex items-center gap-1.5">
-              <Ticket className="h-3.5 w-3.5 text-amber-bright" aria-hidden="true" />
+              <Ticket className="h-3.5 w-3.5 text-kinford-yellow" aria-hidden="true" />
               <span>
                 {count} {count === 1 ? "Ticket" : "Tickets"}
               </span>
@@ -166,8 +166,8 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
                 className="flex items-center justify-between gap-4 py-2.5 text-sm"
               >
                 <span className="font-medium text-white">{t.full_name}</span>
-                <span className="font-mono font-bold text-amber-soft">
-                  {t.ticket_id || "KCM-0001"}
+                <span className="font-mono font-bold text-kinford-yellow">
+                  {t.ticket_id || "FRT-0001"}
                 </span>
               </li>
             ))}
@@ -177,7 +177,7 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
             href="/"
-            className="rounded-full bg-espresso px-6 py-2.5 text-sm font-semibold text-white hover:bg-espresso-light"
+            className="rounded-full bg-kinford-red px-6 py-2.5 text-sm font-semibold text-white hover:bg-kinford-red-dark"
           >
             Back to Event Page
           </Link>
@@ -187,7 +187,7 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 rounded-full border border-border-warm px-6 py-2.5 text-sm font-semibold text-espresso hover:bg-surface-muted"
           >
-            <MessageCircle className="h-4 w-4 text-amber-accent" aria-hidden="true" />
+            <MessageCircle className="h-4 w-4 text-kinford-red" aria-hidden="true" />
             <span>Chat on WhatsApp</span>
           </a>
         </div>
@@ -228,9 +228,9 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
 
   if (data.status === "pending" && !timedOut) {
     return (
-      <div className="rounded-3xl border border-amber-accent/25 bg-surface p-8 sm:p-10 text-center shadow-sm">
+      <div className="rounded-3xl border border-kinford-yellow bg-surface p-8 sm:p-10 text-center shadow-sm">
         <Loader2
-          className="mx-auto h-12 w-12 animate-spin text-amber-accent"
+          className="mx-auto h-12 w-12 animate-spin text-kinford-red"
           aria-hidden="true"
         />
         <h1 className="mt-5 font-display text-3xl text-espresso">
@@ -246,8 +246,8 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
   }
 
   return (
-    <div className="rounded-3xl border border-amber-accent/30 bg-surface p-8 sm:p-10 text-center shadow-sm">
-      <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-red-700 border border-red-200">
+    <div className="rounded-3xl border border-kinford-red/30 bg-surface p-8 sm:p-10 text-center shadow-sm">
+      <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-kinford-red border border-red-200">
         <XCircle className="h-9 w-9" aria-hidden="true" />
       </span>
       <h1 className="mt-5 font-display text-3xl text-espresso">
@@ -262,7 +262,7 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link
           href="/register"
-          className="inline-flex items-center gap-2 rounded-full bg-espresso px-6 py-3 text-sm font-semibold text-white hover:bg-espresso-light"
+          className="inline-flex items-center gap-2 rounded-full bg-kinford-red px-6 py-3 text-sm font-semibold text-white hover:bg-kinford-red-dark"
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
           <span>Try again</span>
@@ -273,7 +273,7 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 rounded-full border border-border-warm bg-surface px-6 py-3 text-sm font-semibold text-espresso hover:bg-surface-muted"
         >
-          <MessageCircle className="h-4 w-4 text-amber-accent" aria-hidden="true" />
+          <MessageCircle className="h-4 w-4 text-kinford-red" aria-hidden="true" />
           <span>WhatsApp us</span>
         </a>
       </div>

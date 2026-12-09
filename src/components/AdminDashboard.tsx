@@ -22,7 +22,6 @@ import {
 } from "lucide-react";
 import { EVENT_CONFIG } from "@/lib/config";
 import type { RegistrationRow } from "@/lib/supabase";
-import { Logo } from "@/components/Logo";
 import { useToast } from "@/components/ToastProvider";
 
 function csvEscape(value: string | number | null | undefined): string {
@@ -52,7 +51,7 @@ function bookingLabel(row: RegistrationRow): string {
 
 const STATUS_BADGE: Record<RegistrationRow["payment_status"], string> = {
   paid: "bg-emerald-100 text-emerald-900 border-emerald-200",
-  pending: "bg-amber-soft text-amber-accent border-amber-accent/25",
+  pending: "bg-kinford-yellow-soft text-espresso border-kinford-yellow",
   failed: "bg-red-100 text-red-900 border-red-200",
   expired: "bg-surface-muted text-roast border-border-warm",
   needs_refund: "bg-orange-100 text-orange-950 border-orange-300",
@@ -479,7 +478,7 @@ export function AdminDashboard() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `coffee-meetup-calicut-${paidOnly ? "paid" : "all"}.csv`;
+    a.download = `founders-roundtable-${paidOnly ? "paid" : "all"}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -500,11 +499,11 @@ export function AdminDashboard() {
     });
 
     doc.setFontSize(18);
-    doc.setTextColor(44, 24, 16);
+    doc.setTextColor(160, 32, 56);
     doc.text(EVENT_CONFIG.EVENT_NAME, 14, 16);
 
     doc.setFontSize(10);
-    doc.setTextColor(107, 78, 61);
+    doc.setTextColor(95, 74, 60);
     doc.text(
       `${EVENT_CONFIG.ORGANISER_BYLINE}  |  ${EVENT_CONFIG.DATE}, ${EVENT_CONFIG.TIME}  |  Total Paid: ${paidRows.length}`,
       14,
@@ -541,16 +540,16 @@ export function AdminDashboard() {
         textColor: [44, 24, 16],
       },
       headStyles: {
-        fillColor: [44, 24, 16],
-        textColor: [250, 246, 240],
+        fillColor: [160, 32, 56],
+        textColor: [255, 255, 255],
         fontStyle: "bold",
       },
       alternateRowStyles: {
-        fillColor: [250, 246, 240],
+        fillColor: [250, 246, 239],
       },
     });
 
-    doc.save("coffee-meetup-calicut-paid-attendees.pdf");
+    doc.save("founders-roundtable-paid-attendees.pdf");
     toast({
       variant: "success",
       title: `Exported ${paidRows.length} paid attendee(s) to PDF`,
@@ -568,14 +567,13 @@ export function AdminDashboard() {
       {/* Top Bar */}
       <header className="border-b border-border-warm bg-surface">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div className="group flex items-center gap-3">
-            <Logo size={40} />
-            <div>
-              <h1 className="font-display text-lg text-espresso">
-                {EVENT_CONFIG.EVENT_NAME} — Admin
-              </h1>
-              <p className="text-xs text-roast">{EVENT_CONFIG.ORGANISER_BYLINE}</p>
-            </div>
+          <div>
+            <h1 className="font-display text-lg text-espresso">
+              {EVENT_CONFIG.EVENT_NAME} — Admin
+            </h1>
+            <p className="text-xs text-kinford-red font-medium">
+              {EVENT_CONFIG.ORGANISER_BYLINE}
+            </p>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -623,7 +621,7 @@ export function AdminDashboard() {
           </div>
           <div className="rounded-2xl border border-border-warm bg-surface p-5 shadow-xs">
             <p className="text-xs font-medium text-roast">Seats Left</p>
-            <p className="mt-2 font-display text-3xl text-amber-accent">
+            <p className="mt-2 font-display text-3xl text-kinford-red">
               {stats.seatsLeft}
             </p>
           </div>
@@ -653,7 +651,7 @@ export function AdminDashboard() {
           className="rounded-2xl border border-border-warm bg-surface p-5 shadow-xs"
         >
           <div className="flex items-center gap-2">
-            <IndianRupee className="h-4 w-4 text-amber-accent" aria-hidden="true" />
+            <IndianRupee className="h-4 w-4 text-kinford-red" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-espresso">Ticket price</h2>
           </div>
           <form
@@ -703,7 +701,7 @@ export function AdminDashboard() {
             <button
               type="submit"
               disabled={savingPrice}
-              className="rounded-full bg-espresso px-5 py-2.5 text-xs font-semibold text-white hover:bg-espresso-light disabled:opacity-60"
+              className="rounded-full bg-kinford-red px-5 py-2.5 text-xs font-semibold text-white hover:bg-kinford-red-dark disabled:opacity-60"
             >
               {savingPrice ? "Saving…" : "Save price"}
             </button>
@@ -768,7 +766,7 @@ export function AdminDashboard() {
               <button
                 type="button"
                 onClick={() => exportCsv(true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-amber-accent px-4 py-2.5 text-xs font-semibold text-white hover:bg-amber-bright"
+                className="inline-flex items-center gap-1.5 rounded-full bg-kinford-yellow px-4 py-2.5 text-xs font-semibold text-espresso hover:bg-kinford-yellow-dark"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Export Paid CSV</span>
@@ -776,7 +774,7 @@ export function AdminDashboard() {
               <button
                 type="button"
                 onClick={exportPaidPdf}
-                className="inline-flex items-center gap-1.5 rounded-full bg-espresso px-4 py-2.5 text-xs font-semibold text-white hover:bg-espresso-light"
+                className="inline-flex items-center gap-1.5 rounded-full bg-kinford-red px-4 py-2.5 text-xs font-semibold text-white hover:bg-kinford-red-dark"
               >
                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Export Paid PDF</span>
@@ -841,7 +839,7 @@ export function AdminDashboard() {
                         key={row.id}
                         onClick={() => openDetail(row)}
                         className={`cursor-pointer transition-colors hover:bg-surface-muted/50 ${
-                          isGroup ? "bg-amber-soft/15" : ""
+                          isGroup ? "bg-kinford-yellow-soft/35" : ""
                         }`}
                       >
                         <td className="px-4 py-3.5 font-mono text-xs font-semibold text-espresso whitespace-nowrap">
@@ -861,7 +859,7 @@ export function AdminDashboard() {
                         <td className="px-4 py-3.5 whitespace-nowrap">
                           {isGroup ? (
                             <div className="flex flex-wrap items-center gap-1">
-                              <span className="inline-flex rounded-full border border-amber-accent/30 bg-amber-soft px-2 py-0.5 text-[11px] font-semibold text-amber-accent">
+                              <span className="inline-flex rounded-full border border-kinford-yellow bg-kinford-yellow-soft px-2 py-0.5 text-[11px] font-semibold text-espresso">
                                 Booking of {row.tickets_count}
                               </span>
                               {row.is_booker ? (
@@ -1056,7 +1054,7 @@ export function AdminDashboard() {
                       type="button"
                       disabled={updating}
                       onClick={() => handleAdminAction("resend_ticket")}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-amber-accent px-4 py-2 text-xs font-semibold text-white hover:bg-amber-bright disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-kinford-red px-4 py-2 text-xs font-semibold text-white hover:bg-kinford-red-dark disabled:opacity-60"
                     >
                       <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>

@@ -440,7 +440,7 @@ export function RegistrationForm({
     return (
       <div className="py-10 text-center space-y-4">
         <Loader2
-          className="mx-auto h-12 w-12 animate-spin text-amber-accent"
+          className="mx-auto h-12 w-12 animate-spin text-kinford-red"
           aria-hidden="true"
         />
         <h2 className="font-display text-2xl text-espresso">
@@ -454,7 +454,7 @@ export function RegistrationForm({
   }
 
   const inputBase =
-    "mt-1.5 block w-full rounded-xl border border-border-warm bg-surface px-4 py-3 text-base text-espresso placeholder:text-roast/50 focus:border-amber-accent focus:outline-2 focus:outline-amber-accent/30 min-h-[48px]";
+    "mt-1.5 block w-full rounded-xl border border-border-warm bg-surface px-4 py-3 text-base text-espresso placeholder:text-roast/50 focus:border-kinford-red focus:outline-2 focus:outline-kinford-red/25 min-h-[48px]";
 
   const totalAmount = ticketPrice * ticketsCount;
   const fullNameErr = visibleError("full_name");
@@ -480,9 +480,9 @@ export function RegistrationForm({
       {failedBanner ? (
         <div
           role="alert"
-          className="flex items-center gap-3 rounded-2xl border border-amber-accent/30 bg-amber-soft/60 p-4 text-sm font-semibold text-espresso"
+          className="flex items-center gap-3 rounded-2xl border border-kinford-yellow bg-kinford-yellow-soft p-4 text-sm font-semibold text-espresso"
         >
-          <AlertTriangle className="h-5 w-5 shrink-0 text-amber-accent" aria-hidden="true" />
+          <AlertTriangle className="h-5 w-5 shrink-0 text-kinford-red" aria-hidden="true" />
           <span>{failedBanner}</span>
         </div>
       ) : null}
@@ -501,7 +501,7 @@ export function RegistrationForm({
       <div className="rounded-2xl border border-border-warm bg-surface-muted/50 p-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <Users className="h-5 w-5 text-amber-accent" aria-hidden="true" />
+            <Users className="h-5 w-5 text-kinford-red" aria-hidden="true" />
             <div>
               <label
                 htmlFor="tickets_count"
@@ -892,7 +892,7 @@ export function RegistrationForm({
         <button
           type="submit"
           disabled={isSoldOut || submitting}
-          className="flex w-full items-center justify-center gap-2.5 rounded-full bg-espresso px-6 py-4 text-base font-semibold text-background shadow-md transition-all hover:bg-espresso-light disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-accent"
+          className="flex w-full items-center justify-center gap-2.5 rounded-full bg-kinford-red px-6 py-4 text-base font-semibold text-white shadow-md transition-colors hover:bg-kinford-red-dark disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kinford-red"
         >
           {submitting ? (
             <>

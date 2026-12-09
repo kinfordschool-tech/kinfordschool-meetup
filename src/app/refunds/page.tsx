@@ -18,7 +18,7 @@ export default async function RefundsPage() {
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="flex-1 mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
-        <p className="text-xs font-bold uppercase tracking-widest text-amber-accent">
+        <p className="text-xs font-bold uppercase tracking-widest text-kinford-red">
           {EVENT_CONFIG.ORGANISER_BYLINE}
         </p>
         <h1 className="mt-2 font-display text-3xl text-espresso sm:text-4xl">
@@ -61,7 +61,7 @@ export default async function RefundsPage() {
             <p className="text-roast">
               If the program is cancelled or rescheduled by the organiser, email{" "}
               <a
-                href={`mailto:${EVENT_CONFIG.CONTACT_EMAIL}?subject=Refund%20Inquiry%20-%20Coffee%20Meetup%20Calicut`}
+                href={`mailto:${EVENT_CONFIG.CONTACT_EMAIL}?subject=Refund%20Inquiry%20-%20Founders%20Roundtable`}
                 className="font-semibold text-espresso underline underline-offset-2"
               >
                 {EVENT_CONFIG.CONTACT_EMAIL}

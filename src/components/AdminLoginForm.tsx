@@ -67,7 +67,7 @@ export function AdminLoginForm() {
             }}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? "admin-login-err" : undefined}
-            className="block w-full rounded-xl border border-border-warm bg-surface px-4 py-3 pr-12 text-base text-espresso focus:border-amber-accent focus:outline-2 focus:outline-amber-accent/30 min-h-[48px]"
+            className="block w-full rounded-xl border border-border-warm bg-surface px-4 py-3 pr-12 text-base text-espresso focus:border-kinford-red focus:outline-2 focus:outline-kinford-red/25 min-h-[48px]"
             placeholder="Enter admin password"
           />
           <button
@@ -75,7 +75,7 @@ export function AdminLoginForm() {
             onClick={() => setShowPassword((prev) => !prev)}
             aria-pressed={showPassword}
             aria-label={showPassword ? "Hide password" : "Show password"}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-roast hover:text-espresso focus-visible:outline-2 focus-visible:outline-amber-accent"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-roast hover:text-espresso focus-visible:outline-2 focus-visible:outline-kinford-red"
           >
             {showPassword ? (
               <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -94,7 +94,7 @@ export function AdminLoginForm() {
       <button
         type="submit"
         disabled={loading}
-        className="flex w-full items-center justify-center gap-2 rounded-full bg-espresso px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-espresso-light disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-full bg-kinford-red px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-kinford-red-dark disabled:opacity-60"
       >
         {loading ? (
           <>
