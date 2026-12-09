@@ -21,48 +21,48 @@ export default async function RefundsPage() {
         <p className="text-xs font-bold uppercase tracking-widest text-kinford-red">
           {EVENT_CONFIG.ORGANISER_BYLINE}
         </p>
-        <h1 className="mt-2 font-display text-3xl text-espresso sm:text-4xl">
+        <h1 className="mt-2 font-display text-3xl text-ink sm:text-4xl">
           Refund Policy
         </h1>
-        <p className="mt-2 text-sm text-roast">
+        <p className="mt-2 text-sm text-muted">
           Applies to the ₹{pricing.price} INR ticket for {EVENT_CONFIG.EVENT_NAME} (
           {EVENT_CONFIG.DATE}).
         </p>
 
-        <div className="mt-8 space-y-6 text-sm leading-relaxed text-espresso/90">
-          <section className="rounded-2xl border border-border-warm bg-surface p-6 shadow-xs space-y-3">
-            <h2 className="font-display text-xl text-espresso">
+        <div className="mt-8 space-y-6 text-sm leading-relaxed text-ink/90">
+          <section className="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs space-y-3">
+            <h2 className="font-display text-xl text-ink">
               1. No Refund on Attendee Cancellation
             </h2>
-            <p className="text-roast">
-              There is <strong className="text-espresso">no refund</strong> for
+            <p className="text-muted">
+              There is <strong className="text-ink">no refund</strong> for
               cancellations by attendees, regardless of when the cancellation is
               requested. Venue and refreshment arrangements are locked based on
               the 30-seat headcount.
             </p>
           </section>
 
-          <section className="rounded-2xl border border-border-warm bg-surface p-6 shadow-xs space-y-3">
-            <h2 className="font-display text-xl text-espresso">
+          <section className="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs space-y-3">
+            <h2 className="font-display text-xl text-ink">
               2. Organiser Cancellation
             </h2>
-            <p className="text-roast">
-              A <strong className="text-espresso">100% full refund</strong> is
+            <p className="text-muted">
+              A <strong className="text-ink">100% full refund</strong> is
               given only if {EVENT_CONFIG.ORGANISER} cancels the program.
               Approved refunds are initiated within 2 business days and credited
               to your original payment method within 5 to 7 business days.
             </p>
           </section>
 
-          <section className="rounded-2xl border border-border-warm bg-surface p-6 shadow-xs space-y-3">
-            <h2 className="font-display text-xl text-espresso">
+          <section className="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs space-y-3">
+            <h2 className="font-display text-xl text-ink">
               3. Refund Inquiries
             </h2>
-            <p className="text-roast">
+            <p className="text-muted">
               If the program is cancelled or rescheduled by the organiser, email{" "}
               <a
                 href={`mailto:${EVENT_CONFIG.CONTACT_EMAIL}?subject=Refund%20Inquiry%20-%20Founders%20Roundtable`}
-                className="font-semibold text-espresso underline underline-offset-2"
+                className="font-semibold text-ink underline underline-offset-2"
               >
                 {EVENT_CONFIG.CONTACT_EMAIL}
               </a>{" "}
@@ -70,7 +70,7 @@ export default async function RefundsPage() {
               call/WhatsApp{" "}
               <a
                 href={`tel:${EVENT_CONFIG.CONTACT_PHONE_RAW}`}
-                className="font-semibold text-espresso underline underline-offset-2"
+                className="font-semibold text-ink underline underline-offset-2"
               >
                 {EVENT_CONFIG.CONTACT_PHONE}
               </a>

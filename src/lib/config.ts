@@ -2,10 +2,10 @@ export const EVENT_CONFIG = {
   EVENT_NAME: "Founders Roundtable",
   ORGANISER: "Kinford School of Guidance",
   ORGANISER_BYLINE: "Organised by Kinford School of Guidance",
-  TAGLINE: "30 early founders. One room. Real problems, honest answers.",
+  TAGLINE: "30 people. One room. The real work of early-stage founders.",
 
   DATE: "13 December 2026",
-  TIME: "10:00 AM to 12:30 PM IST",
+  TIME: "3:00 PM to 7:00 PM IST",
 
   VENUE_LINE: "Venue shared after you register",
   LOCATION_NOTE:

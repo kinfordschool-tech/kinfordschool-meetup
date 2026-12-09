@@ -19,8 +19,8 @@ export default function Image() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px",
-          background: "linear-gradient(135deg, #2B1D14 0%, #5B1825 55%, #A02038 100%)",
-          color: "#FAF6EF",
+          background: "linear-gradient(135deg, #6E1426 0%, #A02038 100%)",
+          color: "#FFFFFF",
           fontFamily: "sans-serif",
         }}
       >
@@ -34,12 +34,12 @@ export default function Image() {
           <div
             style={{
               display: "flex",
-              background: "rgba(232, 176, 64, 0.16)",
-              border: "1px solid rgba(232, 176, 64, 0.45)",
+              background: "rgba(255, 255, 255, 0.14)",
+              border: "1px solid rgba(255, 255, 255, 0.3)",
               padding: "10px 20px",
               borderRadius: "999px",
               fontSize: "22px",
-              color: "#E8B040",
+              color: "#FFFFFF",
               fontWeight: 600,
             }}
           >
@@ -49,7 +49,7 @@ export default function Image() {
             style={{
               display: "flex",
               background: "#E8B040",
-              color: "#2B1D14",
+              color: "#1A1A1A",
               padding: "10px 22px",
               borderRadius: "999px",
               fontSize: "22px",
@@ -76,7 +76,7 @@ export default function Image() {
             style={{
               fontSize: "30px",
               lineHeight: 1.4,
-              color: "#EADFCB",
+              color: "#FDF3F4",
               maxWidth: "900px",
             }}
           >
@@ -89,14 +89,16 @@ export default function Image() {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            borderTop: "1px solid rgba(255,255,255,0.18)",
+            borderTop: "1px solid rgba(255,255,255,0.22)",
             paddingTop: "28px",
             fontSize: "24px",
-            color: "#FAF6EF",
+            color: "#FFFFFF",
           }}
         >
           <div style={{ display: "flex", gap: "32px" }}>
-            <span>{EVENT_CONFIG.DATE}</span>
+            <span>
+              {EVENT_CONFIG.DATE} · {EVENT_CONFIG.TIME}
+            </span>
             <span>Calicut, Kerala</span>
           </div>
           <div

@@ -11,9 +11,9 @@ export const metadata: Metadata = {
 export default function AdminLoginPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12">
-      <div className="w-full max-w-md rounded-3xl border border-border-warm bg-surface p-8 shadow-md">
+      <div className="w-full max-w-md rounded-3xl border border-border-subtle bg-white p-8 shadow-md">
         <div>
-          <h1 className="font-display text-2xl text-espresso">
+          <h1 className="font-display text-2xl text-ink">
             {EVENT_CONFIG.EVENT_NAME}
           </h1>
           <p className="mt-1 text-xs font-medium text-kinford-red">
@@ -21,7 +21,7 @@ export default function AdminLoginPage() {
           </p>
         </div>
 
-        <p className="mt-5 text-sm text-roast">
+        <p className="mt-5 text-sm text-muted">
           Enter the organiser password to view registrations, manage ticket
           pricing, and export attendee lists.
         </p>
@@ -30,10 +30,10 @@ export default function AdminLoginPage() {
           <AdminLoginForm />
         </div>
 
-        <div className="mt-6 border-t border-border-warm pt-4 text-center">
+        <div className="mt-6 border-t border-border-subtle pt-4 text-center">
           <Link
             href="/"
-            className="text-xs font-medium text-roast hover:text-kinford-red underline underline-offset-4"
+            className="text-xs font-medium text-muted hover:text-kinford-red underline underline-offset-4"
           >
             ← Return to public event page
           </Link>

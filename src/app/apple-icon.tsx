@@ -16,7 +16,7 @@ export default function AppleIcon() {
           justifyContent: "center",
           background: "#A02038",
           borderRadius: "40px",
-          color: "#FAF6EF",
+          color: "#FFFFFF",
           fontFamily: "sans-serif",
           border: "4px solid #E8B040",
         }}

@@ -4,7 +4,7 @@ import { EVENT_CONFIG } from "@/lib/config";
 
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-border-warm bg-espresso text-background/90">
+    <footer className="mt-auto bg-kinford-dark text-white/90">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="grid gap-10 md:grid-cols-3">
           <div>
@@ -14,9 +14,8 @@ export function SiteFooter() {
             <p className="mt-1 text-xs font-semibold text-kinford-yellow">
               {EVENT_CONFIG.ORGANISER_BYLINE}
             </p>
-            <p className="mt-4 text-sm leading-relaxed text-background/75">
-              A closed-room gathering of 30 early founders in Calicut, organised by
-              Kinford School of Guidance.
+            <p className="mt-4 text-sm leading-relaxed text-white/80">
+              {EVENT_CONFIG.TAGLINE}
             </p>
           </div>
 
@@ -24,7 +23,7 @@ export function SiteFooter() {
             <h2 className="text-xs font-semibold uppercase tracking-wider text-kinford-yellow">
               Organiser &amp; Contact
             </h2>
-            <ul className="mt-4 space-y-2.5 text-sm text-background/80">
+            <ul className="mt-4 space-y-2.5 text-sm text-white/85">
               <li className="flex items-start gap-2.5">
                 <MapPin className="h-4 w-4 shrink-0 mt-0.5 text-kinford-yellow" aria-hidden="true" />
                 <span>{EVENT_CONFIG.ORGANISER_ADDRESS}</span>
@@ -65,7 +64,7 @@ export function SiteFooter() {
             <h2 className="text-xs font-semibold uppercase tracking-wider text-kinford-yellow">
               Policies &amp; Info
             </h2>
-            <ul className="mt-4 grid grid-cols-2 gap-2.5 text-sm text-background/80">
+            <ul className="mt-4 grid grid-cols-2 gap-2.5 text-sm text-white/85">
               <li>
                 <Link href="/register" className="hover:text-white hover:underline underline-offset-4">
                   Register
@@ -95,7 +94,7 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-background/65">
+        <div className="mt-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-t border-white/15 pt-6 text-xs text-white/75">
           <p>
             © {new Date().getFullYear()} {EVENT_CONFIG.EVENT_NAME}.{" "}
             <strong className="font-semibold text-kinford-yellow">

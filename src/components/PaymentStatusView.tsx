@@ -137,16 +137,16 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
             />
           </svg>
 
-          <h1 className="mt-5 font-display text-3xl text-espresso sm:text-4xl">
+          <h1 className="mt-5 font-display text-3xl text-ink sm:text-4xl">
             Payment confirmed
           </h1>
-          <p className="mt-3 max-w-md text-sm leading-relaxed text-roast">
+          <p className="mt-3 max-w-md text-sm leading-relaxed text-body">
             Your invite has been sent to your email, venue will be shared on
             WhatsApp.
           </p>
         </div>
 
-        <div className="mx-auto mt-7 max-w-md rounded-2xl border border-border-warm bg-espresso p-5 text-left text-background shadow-sm">
+        <div className="mx-auto mt-7 max-w-md rounded-2xl bg-kinford-dark p-5 text-left text-white shadow-sm">
           <div className="flex items-center justify-between border-b border-white/15 pb-3 text-xs uppercase tracking-wider text-kinford-yellow">
             <span className="flex items-center gap-1.5">
               <Ticket className="h-3.5 w-3.5 text-kinford-yellow" aria-hidden="true" />
@@ -185,7 +185,7 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
             href={EVENT_CONFIG.WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-border-warm px-6 py-2.5 text-sm font-semibold text-espresso hover:bg-surface-muted"
+            className="inline-flex items-center gap-2 rounded-full border border-border-subtle px-6 py-2.5 text-sm font-semibold text-ink hover:bg-surface-muted"
           >
             <MessageCircle className="h-4 w-4 text-kinford-red" aria-hidden="true" />
             <span>Chat on WhatsApp</span>
@@ -197,14 +197,14 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
 
   if (data.status === "needs_refund") {
     return (
-      <div className="rounded-3xl border border-orange-300 bg-surface p-8 sm:p-10 text-center shadow-sm">
+      <div className="rounded-3xl border border-orange-300 bg-white p-8 sm:p-10 text-center shadow-sm">
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-orange-50 text-orange-700 border border-orange-200">
           <XCircle className="h-9 w-9" aria-hidden="true" />
         </span>
-        <h1 className="mt-5 font-display text-3xl text-espresso">
+        <h1 className="mt-5 font-display text-3xl text-ink">
           Seats filled before payment completed
         </h1>
-        <p className="mt-3 max-w-md mx-auto text-sm leading-relaxed text-roast">
+        <p className="mt-3 max-w-md mx-auto text-sm leading-relaxed text-body">
           We received your payment, but all {EVENT_CONFIG.MAX_SEATS} seats were
           taken while checkout was completing. Your booking has been flagged for
           a full refund. Please message us on WhatsApp so we can process it right
@@ -216,9 +216,9 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
             href={EVENT_CONFIG.WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full bg-espresso px-6 py-3 text-sm font-semibold text-white hover:bg-espresso-light"
+            className="inline-flex items-center gap-2 rounded-full bg-kinford-red px-6 py-3 text-sm font-semibold text-white hover:bg-kinford-red-dark"
           >
-            <MessageCircle className="h-4 w-4 text-amber-bright" aria-hidden="true" />
+            <MessageCircle className="h-4 w-4 text-kinford-yellow" aria-hidden="true" />
             <span>WhatsApp us for refund</span>
           </a>
         </div>
@@ -228,15 +228,15 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
 
   if (data.status === "pending" && !timedOut) {
     return (
-      <div className="rounded-3xl border border-kinford-yellow bg-surface p-8 sm:p-10 text-center shadow-sm">
+      <div className="rounded-3xl border border-kinford-yellow bg-white p-8 sm:p-10 text-center shadow-sm">
         <Loader2
           className="mx-auto h-12 w-12 animate-spin text-kinford-red"
           aria-hidden="true"
         />
-        <h1 className="mt-5 font-display text-3xl text-espresso">
+        <h1 className="mt-5 font-display text-3xl text-ink">
           Checking your payment...
         </h1>
-        <p className="mt-3 max-w-md mx-auto text-sm font-medium leading-relaxed text-espresso">
+        <p className="mt-3 max-w-md mx-auto text-sm font-medium leading-relaxed text-body">
           After paying in your UPI app, tap Back or switch to this browser. Your
           confirmation appears automatically, and the invite is also emailed to
           you.
@@ -246,14 +246,14 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
   }
 
   return (
-    <div className="rounded-3xl border border-kinford-red/30 bg-surface p-8 sm:p-10 text-center shadow-sm">
-      <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-kinford-red border border-red-200">
+    <div className="rounded-3xl border border-kinford-red/30 bg-white p-8 sm:p-10 text-center shadow-sm">
+      <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-kinford-tint text-kinford-red border border-red-200">
         <XCircle className="h-9 w-9" aria-hidden="true" />
       </span>
-      <h1 className="mt-5 font-display text-3xl text-espresso">
+      <h1 className="mt-5 font-display text-3xl text-ink">
         Payment not received. Your seat is not confirmed.
       </h1>
-      <p className="mt-3 max-w-md mx-auto text-sm leading-relaxed text-roast">
+      <p className="mt-3 max-w-md mx-auto text-sm leading-relaxed text-body">
         If money was deducted from your account, your bank usually returns it
         within a few working days. You can try again below, or message us on
         WhatsApp.
@@ -271,7 +271,7 @@ export function PaymentStatusView({ initialData }: PaymentStatusViewProps) {
           href={EVENT_CONFIG.WHATSAPP_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 rounded-full border border-border-warm bg-surface px-6 py-3 text-sm font-semibold text-espresso hover:bg-surface-muted"
+          className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-white px-6 py-3 text-sm font-semibold text-ink hover:bg-surface-muted"
         >
           <MessageCircle className="h-4 w-4 text-kinford-red" aria-hidden="true" />
           <span>WhatsApp us</span>

@@ -51,9 +51,9 @@ function bookingLabel(row: RegistrationRow): string {
 
 const STATUS_BADGE: Record<RegistrationRow["payment_status"], string> = {
   paid: "bg-emerald-100 text-emerald-900 border-emerald-200",
-  pending: "bg-kinford-yellow-soft text-espresso border-kinford-yellow",
+  pending: "bg-kinford-yellow-soft text-ink border-kinford-yellow",
   failed: "bg-red-100 text-red-900 border-red-200",
-  expired: "bg-surface-muted text-roast border-border-warm",
+  expired: "bg-white-muted text-muted border-border-subtle",
   needs_refund: "bg-orange-100 text-orange-950 border-orange-300",
 };
 
@@ -537,7 +537,7 @@ export function AdminDashboard() {
       styles: {
         fontSize: 8.5,
         cellPadding: 2.5,
-        textColor: [44, 24, 16],
+        textColor: [26, 26, 26],
       },
       headStyles: {
         fillColor: [160, 32, 56],
@@ -545,7 +545,7 @@ export function AdminDashboard() {
         fontStyle: "bold",
       },
       alternateRowStyles: {
-        fillColor: [250, 246, 239],
+        fillColor: [247, 247, 248],
       },
     });
 
@@ -565,10 +565,10 @@ export function AdminDashboard() {
   return (
     <div className="min-h-screen bg-background">
       {/* Top Bar */}
-      <header className="border-b border-border-warm bg-surface">
+      <header className="border-b border-border-subtle bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div>
-            <h1 className="font-display text-lg text-espresso">
+            <h1 className="font-display text-lg text-ink">
               {EVENT_CONFIG.EVENT_NAME} — Admin
             </h1>
             <p className="text-xs text-kinford-red font-medium">
@@ -584,7 +584,7 @@ export function AdminDashboard() {
                 fetchPricing();
               }}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border-warm bg-surface px-4 py-2 text-xs font-semibold text-espresso hover:bg-surface-muted disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-white px-4 py-2 text-xs font-semibold text-ink hover:bg-white-muted disabled:opacity-60"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
@@ -595,7 +595,7 @@ export function AdminDashboard() {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-full bg-espresso px-4 py-2 text-xs font-semibold text-white hover:bg-espresso-light"
+              className="inline-flex items-center gap-1.5 rounded-full bg-kinford-red px-4 py-2 text-xs font-semibold text-white hover:bg-kinford-red-dark"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Logout</span>
@@ -610,35 +610,35 @@ export function AdminDashboard() {
           aria-label="Registration statistics"
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
         >
-          <div className="rounded-2xl border border-border-warm bg-surface p-5 shadow-xs">
-            <p className="text-xs font-medium text-roast">Paid Seats</p>
-            <p className="mt-2 font-display text-3xl text-espresso">
+          <div className="rounded-2xl border border-border-subtle bg-white p-5 shadow-xs">
+            <p className="text-xs font-medium text-muted">Paid Seats</p>
+            <p className="mt-2 font-display text-3xl text-ink">
               {stats.paid}{" "}
-              <span className="text-base font-normal text-roast">
+              <span className="text-base font-normal text-muted">
                 / {EVENT_CONFIG.MAX_SEATS}
               </span>
             </p>
           </div>
-          <div className="rounded-2xl border border-border-warm bg-surface p-5 shadow-xs">
-            <p className="text-xs font-medium text-roast">Seats Left</p>
+          <div className="rounded-2xl border border-border-subtle bg-white p-5 shadow-xs">
+            <p className="text-xs font-medium text-muted">Seats Left</p>
             <p className="mt-2 font-display text-3xl text-kinford-red">
               {stats.seatsLeft}
             </p>
           </div>
-          <div className="rounded-2xl border border-border-warm bg-surface p-5 shadow-xs">
-            <p className="text-xs font-medium text-roast">Total Revenue</p>
+          <div className="rounded-2xl border border-border-subtle bg-white p-5 shadow-xs">
+            <p className="text-xs font-medium text-muted">Total Revenue</p>
             <p className="mt-2 font-display text-3xl text-emerald-800">
               ₹{stats.revenue.toLocaleString("en-IN")}
             </p>
           </div>
-          <div className="rounded-2xl border border-border-warm bg-surface p-5 shadow-xs">
-            <p className="text-xs font-medium text-roast">Active Pending</p>
-            <p className="mt-2 font-display text-3xl text-espresso">
+          <div className="rounded-2xl border border-border-subtle bg-white p-5 shadow-xs">
+            <p className="text-xs font-medium text-muted">Active Pending</p>
+            <p className="mt-2 font-display text-3xl text-ink">
               {stats.pending}
             </p>
           </div>
-          <div className="rounded-2xl border border-border-warm bg-surface p-5 shadow-xs">
-            <p className="text-xs font-medium text-roast">Failed</p>
+          <div className="rounded-2xl border border-border-subtle bg-white p-5 shadow-xs">
+            <p className="text-xs font-medium text-muted">Failed</p>
             <p className="mt-2 font-display text-3xl text-red-700">
               {stats.failed}
             </p>
@@ -648,11 +648,11 @@ export function AdminDashboard() {
         {/* Ticket Price Control Card */}
         <section
           aria-label="Ticket price settings"
-          className="rounded-2xl border border-border-warm bg-surface p-5 shadow-xs"
+          className="rounded-2xl border border-border-subtle bg-white p-5 shadow-xs"
         >
           <div className="flex items-center gap-2">
             <IndianRupee className="h-4 w-4 text-kinford-red" aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-espresso">Ticket price</h2>
+            <h2 className="text-sm font-semibold text-ink">Ticket price</h2>
           </div>
           <form
             onSubmit={handleSavePrice}
@@ -661,7 +661,7 @@ export function AdminDashboard() {
             <div>
               <label
                 htmlFor="admin-ticket-price"
-                className="block text-xs font-medium text-roast"
+                className="block text-xs font-medium text-muted"
               >
                 Amount charged (₹ INR)
               </label>
@@ -674,14 +674,14 @@ export function AdminDashboard() {
                 required
                 value={ticketPriceInput}
                 onChange={(e) => setTicketPriceInput(e.target.value)}
-                className="mt-1 w-40 rounded-xl border border-border-warm bg-background px-3.5 py-2 text-sm font-semibold text-espresso"
+                className="mt-1 w-40 rounded-xl border border-border-subtle bg-background px-3.5 py-2 text-sm font-semibold text-ink"
               />
             </div>
 
             <div>
               <label
                 htmlFor="admin-regular-price"
-                className="block text-xs font-medium text-roast"
+                className="block text-xs font-medium text-muted"
               >
                 Strikethrough regular price (₹, optional)
               </label>
@@ -694,7 +694,7 @@ export function AdminDashboard() {
                 placeholder="e.g. 399"
                 value={regularPriceInput}
                 onChange={(e) => setRegularPriceInput(e.target.value)}
-                className="mt-1 w-48 rounded-xl border border-border-warm bg-background px-3.5 py-2 text-sm font-semibold text-espresso"
+                className="mt-1 w-48 rounded-xl border border-border-subtle bg-background px-3.5 py-2 text-sm font-semibold text-ink"
               />
             </div>
 
@@ -709,12 +709,12 @@ export function AdminDashboard() {
         </section>
 
         {/* Filters, Export & Delete All */}
-        <section className="rounded-2xl border border-border-warm bg-surface p-4 sm:p-5 shadow-xs space-y-4">
+        <section className="rounded-2xl border border-border-subtle bg-white p-4 sm:p-5 shadow-xs space-y-4">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <search className="flex flex-1 flex-wrap items-center gap-3">
               <div className="relative flex-1 min-w-[220px]">
                 <Search
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-roast"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
                   aria-hidden="true"
                 />
                 <input
@@ -723,7 +723,7 @@ export function AdminDashboard() {
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search name, phone, email, college, or ticket ID…"
                   aria-label="Search registrations"
-                  className="w-full rounded-xl border border-border-warm bg-background py-2.5 pl-10 pr-4 text-sm text-espresso focus:border-amber-accent focus:outline-2 focus:outline-amber-accent/30"
+                  className="w-full rounded-xl border border-border-subtle bg-background py-2.5 pl-10 pr-4 text-sm text-ink focus:border-kinford-red focus:outline-2 focus:outline-kinford-red/25"
                 />
               </div>
 
@@ -731,7 +731,7 @@ export function AdminDashboard() {
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 aria-label="Filter by payment status"
-                className="rounded-xl border border-border-warm bg-background px-3.5 py-2.5 text-sm font-medium text-espresso"
+                className="rounded-xl border border-border-subtle bg-background px-3.5 py-2.5 text-sm font-medium text-ink"
               >
                 <option value="paid">Paid</option>
                 <option value="all">All statuses</option>
@@ -747,7 +747,7 @@ export function AdminDashboard() {
                   setSortOrder(e.target.value as "newest" | "oldest")
                 }
                 aria-label="Sort by registration date"
-                className="rounded-xl border border-border-warm bg-background px-3.5 py-2.5 text-sm font-medium text-espresso"
+                className="rounded-xl border border-border-subtle bg-background px-3.5 py-2.5 text-sm font-medium text-ink"
               >
                 <option value="newest">Newest first</option>
                 <option value="oldest">Oldest first</option>
@@ -766,7 +766,7 @@ export function AdminDashboard() {
               <button
                 type="button"
                 onClick={() => exportCsv(true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-kinford-yellow px-4 py-2.5 text-xs font-semibold text-espresso hover:bg-kinford-yellow-dark"
+                className="inline-flex items-center gap-1.5 rounded-full bg-kinford-yellow px-4 py-2.5 text-xs font-semibold text-ink hover:bg-kinford-yellow-dark"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Export Paid CSV</span>
@@ -794,7 +794,7 @@ export function AdminDashboard() {
         </section>
 
         {/* Registrations Table */}
-        <section className="rounded-2xl border border-border-warm bg-surface shadow-xs overflow-hidden">
+        <section className="rounded-2xl border border-border-subtle bg-white shadow-xs overflow-hidden">
           <div
             tabIndex={0}
             role="region"
@@ -805,7 +805,7 @@ export function AdminDashboard() {
               <caption id="registrations-table-caption" className="sr-only">
                 Event registrations list
               </caption>
-              <thead className="border-b border-border-warm bg-surface-muted/70 text-xs font-semibold uppercase tracking-wider text-roast">
+              <thead className="border-b border-border-subtle bg-white-muted text-xs font-semibold uppercase tracking-wider text-muted">
                 <tr>
                   <th className="px-4 py-3.5">Ticket</th>
                   <th className="px-4 py-3.5">Attendee</th>
@@ -818,16 +818,16 @@ export function AdminDashboard() {
                   <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border-warm">
+              <tbody className="divide-y divide-border-subtle">
                 {loading ? (
                   <tr>
-                    <td colSpan={9} className="px-4 py-12 text-center text-roast">
+                    <td colSpan={9} className="px-4 py-12 text-center text-muted">
                       Loading registrations…
                     </td>
                   </tr>
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="px-4 py-12 text-center text-roast">
+                    <td colSpan={9} className="px-4 py-12 text-center text-muted">
                       No registrations match your filters.
                     </td>
                   </tr>
@@ -838,45 +838,45 @@ export function AdminDashboard() {
                       <tr
                         key={row.id}
                         onClick={() => openDetail(row)}
-                        className={`cursor-pointer transition-colors hover:bg-surface-muted/50 ${
+                        className={`cursor-pointer transition-colors hover:bg-white-muted ${
                           isGroup ? "bg-kinford-yellow-soft/35" : ""
                         }`}
                       >
-                        <td className="px-4 py-3.5 font-mono text-xs font-semibold text-espresso whitespace-nowrap">
+                        <td className="px-4 py-3.5 font-mono text-xs font-semibold text-ink whitespace-nowrap">
                           {row.ticket_id || "—"}
                         </td>
                         <td className="px-4 py-3.5 whitespace-nowrap">
-                          <div className="font-semibold text-espresso">
+                          <div className="font-semibold text-ink">
                             {row.full_name}
-                            <span className="ml-2 text-xs font-normal text-roast">
+                            <span className="ml-2 text-xs font-normal text-muted">
                               ({row.age})
                             </span>
                           </div>
-                          <div className="text-xs text-roast truncate max-w-[180px]">
+                          <div className="text-xs text-muted truncate max-w-[180px]">
                             {row.occupation}
                           </div>
                         </td>
                         <td className="px-4 py-3.5 whitespace-nowrap">
                           {isGroup ? (
                             <div className="flex flex-wrap items-center gap-1">
-                              <span className="inline-flex rounded-full border border-kinford-yellow bg-kinford-yellow-soft px-2 py-0.5 text-[11px] font-semibold text-espresso">
+                              <span className="inline-flex rounded-full border border-kinford-yellow bg-kinford-yellow-soft px-2 py-0.5 text-[11px] font-semibold text-ink">
                                 Booking of {row.tickets_count}
                               </span>
                               {row.is_booker ? (
-                                <span className="inline-flex rounded-full bg-espresso px-2 py-0.5 text-[10px] font-semibold text-white">
+                                <span className="inline-flex rounded-full bg-kinford-red px-2 py-0.5 text-[10px] font-semibold text-white">
                                   Booker
                                 </span>
                               ) : null}
                             </div>
                           ) : (
-                            <span className="text-xs text-roast">Single</span>
+                            <span className="text-xs text-muted">Single</span>
                           )}
                         </td>
                         <td className="px-4 py-3.5 whitespace-nowrap">
-                          <div className="font-mono text-xs text-espresso">
+                          <div className="font-mono text-xs text-ink">
                             {row.phone}
                           </div>
-                          <div className="text-xs text-roast">{row.email}</div>
+                          <div className="text-xs text-muted">{row.email}</div>
                         </td>
                         <td className="px-4 py-3.5 whitespace-nowrap">
                           <a
@@ -890,7 +890,7 @@ export function AdminDashboard() {
                             <span>WhatsApp</span>
                           </a>
                         </td>
-                        <td className="px-4 py-3.5 font-mono font-semibold text-espresso whitespace-nowrap">
+                        <td className="px-4 py-3.5 font-mono font-semibold text-ink whitespace-nowrap">
                           ₹{row.amount}
                         </td>
                         <td className="px-4 py-3.5 whitespace-nowrap">
@@ -902,7 +902,7 @@ export function AdminDashboard() {
                             {row.payment_status}
                           </span>
                         </td>
-                        <td className="px-4 py-3.5 text-xs text-roast whitespace-nowrap">
+                        <td className="px-4 py-3.5 text-xs text-muted whitespace-nowrap">
                           {formatDateTime(row.created_at)}
                         </td>
                         <td className="px-4 py-3.5 text-right whitespace-nowrap">
@@ -936,18 +936,18 @@ export function AdminDashboard() {
           setSelected(null);
           setPendingAction(null);
         }}
-        className="m-auto w-[calc(100vw-2rem)] max-w-lg rounded-3xl border border-border-warm bg-surface p-0 text-espresso shadow-2xl"
+        className="m-auto w-[calc(100vw-2rem)] max-w-lg rounded-3xl border border-border-subtle bg-white p-0 text-ink shadow-2xl"
       >
         {selected ? (
           <div className="p-6 sm:p-7">
-            <div className="flex items-start justify-between gap-4 border-b border-border-warm pb-4">
+            <div className="flex items-start justify-between gap-4 border-b border-border-subtle pb-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-amber-accent">
+                <p className="text-xs font-semibold uppercase tracking-wider text-kinford-red">
                   Registration Details · {bookingLabel(selected)}
                 </p>
                 <h1
                   id="detail-dialog-title"
-                  className="mt-1 font-display text-2xl text-espresso"
+                  className="mt-1 font-display text-2xl text-ink"
                 >
                   {selected.full_name}
                 </h1>
@@ -956,7 +956,7 @@ export function AdminDashboard() {
                 type="button"
                 onClick={closeDetail}
                 aria-label="Close details dialog"
-                className="rounded-full p-2 text-roast hover:bg-surface-muted hover:text-espresso"
+                className="rounded-full p-2 text-muted hover:bg-white-muted hover:text-ink"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -964,55 +964,55 @@ export function AdminDashboard() {
 
             <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
               <div>
-                <dt className="text-xs text-roast">Ticket ID</dt>
-                <dd className="font-mono font-bold text-espresso">
+                <dt className="text-xs text-muted">Ticket ID</dt>
+                <dd className="font-mono font-bold text-ink">
                   {selected.ticket_id || "Not assigned"}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-roast">Status</dt>
+                <dt className="text-xs text-muted">Status</dt>
                 <dd className="font-semibold uppercase">
                   {selected.payment_status}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-roast">Phone</dt>
+                <dt className="text-xs text-muted">Phone</dt>
                 <dd className="font-mono font-semibold">{selected.phone}</dd>
               </div>
               <div>
-                <dt className="text-xs text-roast">Age</dt>
+                <dt className="text-xs text-muted">Age</dt>
                 <dd className="font-semibold">{selected.age}</dd>
               </div>
               <div className="col-span-2">
-                <dt className="text-xs text-roast">Email</dt>
+                <dt className="text-xs text-muted">Email</dt>
                 <dd className="font-semibold break-all">{selected.email}</dd>
               </div>
               <div className="col-span-2">
-                <dt className="text-xs text-roast">Occupation / College</dt>
+                <dt className="text-xs text-muted">Occupation / College</dt>
                 <dd className="font-semibold">{selected.occupation}</dd>
               </div>
               <div>
-                <dt className="text-xs text-roast">Source</dt>
+                <dt className="text-xs text-muted">Source</dt>
                 <dd className="font-semibold">{selected.source}</dd>
               </div>
               <div>
-                <dt className="text-xs text-roast">Ticket Price</dt>
+                <dt className="text-xs text-muted">Ticket Price</dt>
                 <dd className="font-semibold">
                   ₹{selected.amount} ({selected.price_tier})
                 </dd>
               </div>
               <div className="col-span-2">
-                <dt className="text-xs text-roast">Cashfree Order ID</dt>
+                <dt className="text-xs text-muted">Cashfree Order ID</dt>
                 <dd className="font-mono text-xs break-all">
                   {selected.cashfree_order_id}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-roast">Paid At</dt>
+                <dt className="text-xs text-muted">Paid At</dt>
                 <dd className="text-xs">{formatDateTime(selected.paid_at)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-roast">Invite Email Sent</dt>
+                <dt className="text-xs text-muted">Invite Email Sent</dt>
                 <dd className="text-xs">
                   {formatDateTime(selected.email_sent_at)}
                 </dd>
@@ -1020,10 +1020,10 @@ export function AdminDashboard() {
             </dl>
 
             {/* Manual Override & Delete Actions */}
-            <div className="mt-6 border-t border-border-warm pt-5">
+            <div className="mt-6 border-t border-border-subtle pt-5">
               {pendingAction ? (
-                <div className="rounded-2xl border border-amber-accent/30 bg-amber-soft/50 p-4">
-                  <p className="text-sm font-semibold text-espresso">
+                <div className="rounded-2xl border border-kinford-yellow bg-kinford-yellow-soft p-4">
+                  <p className="text-sm font-semibold text-ink">
                     {pendingAction === "mark_paid"
                       ? "Confirm marking this booking as PAID (assigns ticket IDs and sends invite email)?"
                       : "Confirm cancelling this registration (marks as failed)?"}
@@ -1033,7 +1033,7 @@ export function AdminDashboard() {
                       type="button"
                       disabled={updating}
                       onClick={() => handleAdminAction(pendingAction)}
-                      className="rounded-full bg-espresso px-4 py-2 text-xs font-semibold text-white hover:bg-espresso-light disabled:opacity-60"
+                      className="rounded-full bg-kinford-red px-4 py-2 text-xs font-semibold text-white hover:bg-kinford-red-dark disabled:opacity-60"
                     >
                       {updating ? "Updating…" : "Yes, Confirm"}
                     </button>
@@ -1041,7 +1041,7 @@ export function AdminDashboard() {
                       type="button"
                       disabled={updating}
                       onClick={() => setPendingAction(null)}
-                      className="rounded-full border border-border-warm bg-surface px-4 py-2 text-xs font-semibold text-espresso"
+                      className="rounded-full border border-border-subtle bg-white px-4 py-2 text-xs font-semibold text-ink"
                     >
                       Cancel
                     </button>
@@ -1110,7 +1110,7 @@ export function AdminDashboard() {
         ref={deleteDialogRef}
         aria-labelledby="delete-dialog-title"
         onClose={closeDeleteConfirm}
-        className="m-auto w-[calc(100vw-2rem)] max-w-md rounded-3xl border border-red-200 bg-surface p-0 text-espresso shadow-2xl"
+        className="m-auto w-[calc(100vw-2rem)] max-w-md rounded-3xl border border-red-200 bg-white p-0 text-ink shadow-2xl"
       >
         {deleteTarget ? (
           <div className="p-6 sm:p-7">
@@ -1121,7 +1121,7 @@ export function AdminDashboard() {
               <div className="flex-1">
                 <h1
                   id="delete-dialog-title"
-                  className="font-display text-xl text-espresso"
+                  className="font-display text-xl text-ink"
                 >
                   {deleteTarget.type === "all"
                     ? "Delete all registrations?"
@@ -1134,7 +1134,7 @@ export function AdminDashboard() {
                 type="button"
                 onClick={closeDeleteConfirm}
                 aria-label="Cancel delete"
-                className="rounded-full p-1 text-roast hover:bg-surface-muted"
+                className="rounded-full p-1 text-muted hover:bg-white-muted"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1142,7 +1142,7 @@ export function AdminDashboard() {
 
             {deleteStep === 1 ? (
               <div className="mt-4 space-y-4">
-                <p className="text-sm leading-relaxed text-roast">
+                <p className="text-sm leading-relaxed text-muted">
                   This action cannot be undone.{" "}
                   {deleteTarget.type === "all"
                     ? "Every registration, including paid records and ticket IDs, will be permanently lost."
@@ -1152,7 +1152,7 @@ export function AdminDashboard() {
                     ? "This is a PAID registration. Its record and ticket ID will be permanently lost."
                     : "This registration record will be permanently deleted."}
                 </p>
-                <div className="rounded-xl border border-amber-accent/30 bg-amber-soft/50 p-3 text-xs text-espresso">
+                <div className="rounded-xl border border-kinford-yellow bg-kinford-yellow-soft p-3 text-xs text-ink">
                   Reminder: Export Paid CSV or Paid PDF before deleting so you
                   keep a backup of attendee records.
                 </div>
@@ -1160,7 +1160,7 @@ export function AdminDashboard() {
                   <button
                     type="button"
                     onClick={closeDeleteConfirm}
-                    className="rounded-full border border-border-warm px-4 py-2 text-xs font-semibold text-espresso"
+                    className="rounded-full border border-border-subtle px-4 py-2 text-xs font-semibold text-ink"
                   >
                     Cancel
                   </button>
@@ -1177,7 +1177,7 @@ export function AdminDashboard() {
               <div className="mt-4 space-y-4">
                 <label
                   htmlFor="confirm-delete-input"
-                  className="block text-sm text-roast"
+                  className="block text-sm text-muted"
                 >
                   Type <strong className="font-mono text-red-700">DELETE</strong>{" "}
                   below to permanently delete:
@@ -1189,14 +1189,14 @@ export function AdminDashboard() {
                   value={deleteConfirmText}
                   onChange={(e) => setDeleteConfirmText(e.target.value)}
                   placeholder="DELETE"
-                  className="w-full rounded-xl border border-red-300 bg-background px-3.5 py-2.5 font-mono text-sm text-espresso focus:border-red-600 focus:outline-none"
+                  className="w-full rounded-xl border border-red-300 bg-background px-3.5 py-2.5 font-mono text-sm text-ink focus:border-red-600 focus:outline-none"
                 />
                 <div className="flex flex-wrap justify-end gap-2 pt-2">
                   <button
                     type="button"
                     disabled={deleting}
                     onClick={closeDeleteConfirm}
-                    className="rounded-full border border-border-warm px-4 py-2 text-xs font-semibold text-espresso"
+                    className="rounded-full border border-border-subtle px-4 py-2 text-xs font-semibold text-ink"
                   >
                     Cancel
                   </button>

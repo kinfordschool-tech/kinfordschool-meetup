@@ -1,35 +1,38 @@
 @import "tailwindcss";
 
 :root {
-  --background: #faf6ef;
-  --foreground: #2b1d14;
+  --background: #ffffff;
+  --foreground: #1a1a1a;
+  --body-text: #3d3d3d;
+  --muted-text: #6b6b6b;
   --surface: #ffffff;
-  --surface-muted: #f4ece0;
-  --espresso: #2b1d14;
-  --espresso-light: #3d2a1e;
-  --roast: #5f4a3c;
+  --surface-muted: #f7f7f8;
+  --kinford-tint: #fdf3f4;
   --kinford-red: #a02038;
   --kinford-red-dark: #82182d;
+  --kinford-dark: #6e1426;
   --kinford-yellow: #e8b040;
   --kinford-yellow-dark: #d69e2e;
-  --kinford-yellow-soft: #fdf3dc;
-  --border-warm: #eadfcb;
+  --kinford-yellow-soft: #fef6e0;
+  --border-subtle: #e5e5e7;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-ink: var(--foreground);
+  --color-body: var(--body-text);
+  --color-muted: var(--muted-text);
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);
-  --color-espresso: var(--espresso);
-  --color-espresso-light: var(--espresso-light);
-  --color-roast: var(--roast);
+  --color-kinford-tint: var(--kinford-tint);
   --color-kinford-red: var(--kinford-red);
   --color-kinford-red-dark: var(--kinford-red-dark);
+  --color-kinford-dark: var(--kinford-dark);
   --color-kinford-yellow: var(--kinford-yellow);
   --color-kinford-yellow-dark: var(--kinford-yellow-dark);
   --color-kinford-yellow-soft: var(--kinford-yellow-soft);
-  --color-border-warm: var(--border-warm);
+  --color-border-subtle: var(--border-subtle);
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "DM Serif Display", ui-serif, Georgia, Cambria, "Times New Roman", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -41,7 +44,7 @@ html {
 
 body {
   background-color: var(--background);
-  color: var(--foreground);
+  color: var(--body-text);
   font-family: var(--font-sans);
 }
 
@@ -53,7 +56,7 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background-color: rgb(43 29 20 / 0.55);
+  background-color: rgb(26 26 26 / 0.55);
   backdrop-filter: blur(4px);
 }
 

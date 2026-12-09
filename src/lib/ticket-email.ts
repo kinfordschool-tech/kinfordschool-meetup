@@ -59,8 +59,8 @@ export async function sendBookingInviteEmailIfNeeded(
   const ticketItemsHtml = rows
     .map(
       (r) =>
-        `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #EADFCB;">
-          <span style="font-size:14px; font-weight:600; color:#2B1D14;">${escapeHtml(r.full_name)}</span>
+        `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #E5E5E7;">
+          <span style="font-size:14px; font-weight:600; color:#1A1A1A;">${escapeHtml(r.full_name)}</span>
           <strong style="font-family:monospace; font-size:15px; color:#A02038;">${escapeHtml(r.ticket_id || "")}</strong>
         </div>`
     )
@@ -79,21 +79,21 @@ export async function sendBookingInviteEmailIfNeeded(
   ].join("\n");
 
   const html = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#FAF6EF; padding:32px 16px; color:#2B1D14;">
-      <div style="max-width:520px; margin:0 auto; background:#FFFFFF; border:1px solid #EADFCB; border-radius:20px; overflow:hidden;">
-        <div style="background:#2B1D14; color:#FAF6EF; padding:22px 26px; border-bottom:4px solid #A02038;">
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#F7F7F8; padding:32px 16px; color:#1A1A1A;">
+      <div style="max-width:520px; margin:0 auto; background:#FFFFFF; border:1px solid #E5E5E7; border-radius:20px; overflow:hidden;">
+        <div style="background:#6E1426; color:#FFFFFF; padding:22px 26px; border-bottom:4px solid #E8B040;">
           <p style="margin:0; font-size:20px; font-weight:700; color:#FFFFFF;">${escapeHtml(EVENT_CONFIG.EVENT_NAME)}</p>
           <p style="margin:4px 0 0; font-size:12px; color:#E8B040; font-weight:600;">${escapeHtml(EVENT_CONFIG.ORGANISER_BYLINE)}</p>
         </div>
 
-        <div style="padding:26px; font-size:15px; line-height:1.7; color:#2B1D14;">
-          <p style="margin:0 0 12px;">Hi ${safeFirstName},</p>
-          <p style="margin:0 0 12px;">You're confirmed for <strong>${escapeHtml(EVENT_CONFIG.EVENT_NAME)}</strong>.</p>
+        <div style="padding:26px; font-size:15px; line-height:1.7; color:#3D3D3D;">
+          <p style="margin:0 0 12px; color:#1A1A1A;">Hi ${safeFirstName},</p>
+          <p style="margin:0 0 12px;">You're confirmed for <strong style="color:#1A1A1A;">${escapeHtml(EVENT_CONFIG.EVENT_NAME)}</strong>.</p>
           <p style="margin:0 0 12px;">${escapeHtml(EVENT_CONFIG.DATE)}, ${escapeHtml(EVENT_CONFIG.TIME)}.</p>
           <p style="margin:0 0 16px;">The venue will be shared on your WhatsApp (${safePhone}).</p>
 
-          <div style="background:#FAF6EF; border:1px solid #EADFCB; border-radius:12px; padding:14px 18px; margin-bottom:18px;">
-            <p style="margin:0 0 8px; font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#5F4A3C;">
+          <div style="background:#F7F7F8; border:1px solid #E5E5E7; border-radius:12px; padding:14px 18px; margin-bottom:18px;">
+            <p style="margin:0 0 8px; font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#6B6B6B;">
               ${totalTickets} ${totalTickets === 1 ? "Ticket" : "Tickets"} · Total Paid: ₹${totalAmount}
             </p>
             ${ticketItemsHtml}
@@ -105,8 +105,8 @@ export async function sendBookingInviteEmailIfNeeded(
             </a>
           </p>
 
-          <p style="margin:0 0 6px; font-size:14px; color:#5F4A3C;">${escapeHtml(EVENT_CONFIG.ORGANISER_BYLINE)}.</p>
-          <p style="margin:0; font-size:14px; color:#5F4A3C;">Questions? WhatsApp ${escapeHtml(EVENT_CONFIG.CONTACT_PHONE)}.</p>
+          <p style="margin:0 0 6px; font-size:14px; color:#6B6B6B;">${escapeHtml(EVENT_CONFIG.ORGANISER_BYLINE)}.</p>
+          <p style="margin:0; font-size:14px; color:#6B6B6B;">Questions? WhatsApp ${escapeHtml(EVENT_CONFIG.CONTACT_PHONE)}.</p>
         </div>
       </div>
     </div>

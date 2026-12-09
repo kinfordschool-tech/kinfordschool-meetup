@@ -66,7 +66,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               ? "border-emerald-700/20 bg-emerald-50 text-emerald-950"
               : item.variant === "error"
               ? "border-red-700/20 bg-red-50 text-red-950"
-              : "border-border-warm bg-surface text-espresso";
+              : "border-border-subtle bg-white text-ink";
 
           const Icon =
             item.variant === "success"
@@ -80,7 +80,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               ? "text-emerald-700"
               : item.variant === "error"
               ? "text-red-700"
-              : "text-amber-accent";
+              : "text-kinford-red";
 
           return (
             <div
@@ -103,7 +103,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => dismiss(item.id)}
                 aria-label="Dismiss notification"
-                className="rounded-lg p-1 opacity-60 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-amber-accent"
+                className="rounded-lg p-1 opacity-60 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-kinford-red"
               >
                 <X className="h-4 w-4" />
               </button>

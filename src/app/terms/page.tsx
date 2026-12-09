@@ -21,16 +21,16 @@ export default async function TermsPage() {
         <p className="text-xs font-bold uppercase tracking-widest text-kinford-red">
           {EVENT_CONFIG.ORGANISER_BYLINE}
         </p>
-        <h1 className="mt-2 font-display text-3xl text-espresso sm:text-4xl">
+        <h1 className="mt-2 font-display text-3xl text-ink sm:text-4xl">
           Terms &amp; Conditions
         </h1>
-        <p className="mt-2 text-sm text-roast">
+        <p className="mt-2 text-sm text-muted">
           {EVENT_CONFIG.EVENT_NAME} · {EVENT_CONFIG.DATE}, {EVENT_CONFIG.TIME}
         </p>
 
-        <div className="mt-8 space-y-6 text-sm leading-relaxed text-espresso/90">
+        <div className="mt-8 space-y-6 text-sm leading-relaxed text-ink/90">
           <section className="space-y-2">
-            <h2 className="font-display text-xl text-espresso">
+            <h2 className="font-display text-xl text-ink">
               1. Event Details &amp; Registration
             </h2>
             <p>
@@ -43,7 +43,7 @@ export default async function TermsPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="font-display text-xl text-espresso">
+            <h2 className="font-display text-xl text-ink">
               2. Entry Rules &amp; Conduct
             </h2>
             <p>
@@ -57,7 +57,7 @@ export default async function TermsPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="font-display text-xl text-espresso">
+            <h2 className="font-display text-xl text-ink">
               3. Cancellations &amp; Refunds
             </h2>
             <p>
@@ -69,7 +69,7 @@ export default async function TermsPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="font-display text-xl text-espresso">
+            <h2 className="font-display text-xl text-ink">
               4. Contact
             </h2>
             <p>

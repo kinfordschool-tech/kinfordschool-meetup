@@ -443,10 +443,10 @@ export function RegistrationForm({
           className="mx-auto h-12 w-12 animate-spin text-kinford-red"
           aria-hidden="true"
         />
-        <h2 className="font-display text-2xl text-espresso">
+        <h2 className="font-display text-2xl text-ink">
           Checking your payment...
         </h2>
-        <p className="mx-auto max-w-md text-sm leading-relaxed text-roast">
+        <p className="mx-auto max-w-md text-sm leading-relaxed text-body">
           {UPI_NOTE}
         </p>
       </div>
@@ -454,7 +454,7 @@ export function RegistrationForm({
   }
 
   const inputBase =
-    "mt-1.5 block w-full rounded-xl border border-border-warm bg-surface px-4 py-3 text-base text-espresso placeholder:text-roast/50 focus:border-kinford-red focus:outline-2 focus:outline-kinford-red/25 min-h-[48px]";
+    "mt-1.5 block w-full rounded-xl border border-border-subtle bg-white px-4 py-3 text-base text-ink placeholder:text-muted/70 focus:border-kinford-red focus:outline-2 focus:outline-kinford-red/25 min-h-[48px]";
 
   const totalAmount = ticketPrice * ticketsCount;
   const fullNameErr = visibleError("full_name");
@@ -480,7 +480,7 @@ export function RegistrationForm({
       {failedBanner ? (
         <div
           role="alert"
-          className="flex items-center gap-3 rounded-2xl border border-kinford-yellow bg-kinford-yellow-soft p-4 text-sm font-semibold text-espresso"
+          className="flex items-center gap-3 rounded-2xl border border-kinford-yellow bg-kinford-yellow-soft p-4 text-sm font-semibold text-ink"
         >
           <AlertTriangle className="h-5 w-5 shrink-0 text-kinford-red" aria-hidden="true" />
           <span>{failedBanner}</span>
@@ -490,26 +490,26 @@ export function RegistrationForm({
       {isSoldOut ? (
         <div
           role="status"
-          className="flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50/80 p-4 text-sm font-semibold text-red-900"
+          className="flex items-center gap-3 rounded-2xl border border-red-200 bg-kinford-tint p-4 text-sm font-semibold text-kinford-dark"
         >
-          <AlertTriangle className="h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
+          <AlertTriangle className="h-5 w-5 shrink-0 text-kinford-red" aria-hidden="true" />
           <span>Registration closed, all seats are taken</span>
         </div>
       ) : null}
 
       {/* Ticket Quantity Selector */}
-      <div className="rounded-2xl border border-border-warm bg-surface-muted/50 p-4">
+      <div className="rounded-2xl border border-border-subtle bg-white-muted p-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <Users className="h-5 w-5 text-kinford-red" aria-hidden="true" />
             <div>
               <label
                 htmlFor="tickets_count"
-                className="block text-sm font-semibold text-espresso"
+                className="block text-sm font-semibold text-ink"
               >
                 Number of tickets
               </label>
-              <p className="text-xs text-roast">Book up to 5 seats in one order</p>
+              <p className="text-xs text-muted">Book up to 5 seats in one order</p>
             </div>
           </div>
 
@@ -519,7 +519,7 @@ export function RegistrationForm({
             disabled={isSoldOut}
             value={ticketsCount}
             onChange={(e) => handleTicketsCountChange(Number(e.target.value))}
-            className="rounded-xl border border-border-warm bg-surface px-4 py-2.5 text-sm font-semibold text-espresso min-h-[44px]"
+            className="rounded-xl border border-border-subtle bg-white px-4 py-2.5 text-sm font-semibold text-ink min-h-[44px]"
           >
             {ticketOptions.map((n) => (
               <option key={n} value={n}>
@@ -533,13 +533,13 @@ export function RegistrationForm({
       {/* Booker Details (Ticket 1) */}
       <div className="space-y-5">
         {ticketsCount > 1 ? (
-          <h2 className="font-display text-lg text-espresso border-b border-border-warm pb-2">
+          <h2 className="font-display text-lg text-ink border-b border-border-subtle pb-2">
             Guest 1 (Booker)
           </h2>
         ) : null}
 
         <div>
-          <label htmlFor="full_name" className="block text-sm font-semibold text-espresso">
+          <label htmlFor="full_name" className="block text-sm font-semibold text-ink">
             Full name <span className="text-red-700" aria-hidden="true">*</span>
           </label>
           <input
@@ -568,7 +568,7 @@ export function RegistrationForm({
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label htmlFor="phone" className="block text-sm font-semibold text-espresso">
+            <label htmlFor="phone" className="block text-sm font-semibold text-ink">
               Phone (10-digit Indian) <span className="text-red-700" aria-hidden="true">*</span>
             </label>
             <input
@@ -589,7 +589,7 @@ export function RegistrationForm({
               placeholder="9876543210"
               className={`${inputBase} ${phoneErr ? "border-red-700" : ""}`}
             />
-            <p id="phone-help" className="mt-1 text-xs text-roast">
+            <p id="phone-help" className="mt-1 text-xs text-muted">
               Used for event updates and your ticket.
             </p>
             {phoneErr ? (
@@ -600,7 +600,7 @@ export function RegistrationForm({
           </div>
 
           <div>
-            <label htmlFor="age" className="block text-sm font-semibold text-espresso">
+            <label htmlFor="age" className="block text-sm font-semibold text-ink">
               Age <span className="text-red-700" aria-hidden="true">*</span>
             </label>
             <input
@@ -629,7 +629,7 @@ export function RegistrationForm({
         </div>
 
         <div>
-          <label htmlFor="email" className="block text-sm font-semibold text-espresso">
+          <label htmlFor="email" className="block text-sm font-semibold text-ink">
             Email <span className="text-red-700" aria-hidden="true">*</span>
           </label>
           <input
@@ -660,7 +660,7 @@ export function RegistrationForm({
         </div>
 
         <div>
-          <label htmlFor="occupation" className="block text-sm font-semibold text-espresso">
+          <label htmlFor="occupation" className="block text-sm font-semibold text-ink">
             Occupation / College <span className="text-red-700" aria-hidden="true">*</span>
           </label>
           <input
@@ -688,7 +688,7 @@ export function RegistrationForm({
         </div>
 
         <div>
-          <label htmlFor="source" className="block text-sm font-semibold text-espresso">
+          <label htmlFor="source" className="block text-sm font-semibold text-ink">
             How did you hear about us? <span className="text-red-700" aria-hidden="true">*</span>
           </label>
           <select
@@ -730,9 +730,9 @@ export function RegistrationForm({
         return (
           <div
             key={idx}
-            className="rounded-2xl border border-border-warm bg-surface-muted/35 p-5 space-y-4"
+            className="rounded-2xl border border-border-subtle bg-white-muted p-5 space-y-4"
           >
-            <h2 className="font-display text-lg text-espresso">
+            <h2 className="font-display text-lg text-ink">
               Guest {idx + 2}
             </h2>
 
@@ -740,7 +740,7 @@ export function RegistrationForm({
               <div className="sm:col-span-2">
                 <label
                   htmlFor={`guest-${idx}-name`}
-                  className="block text-sm font-semibold text-espresso"
+                  className="block text-sm font-semibold text-ink"
                 >
                   Full name <span className="text-red-700" aria-hidden="true">*</span>
                 </label>
@@ -769,7 +769,7 @@ export function RegistrationForm({
               <div>
                 <label
                   htmlFor={`guest-${idx}-age`}
-                  className="block text-sm font-semibold text-espresso"
+                  className="block text-sm font-semibold text-ink"
                 >
                   Age <span className="text-red-700" aria-hidden="true">*</span>
                 </label>
@@ -800,7 +800,7 @@ export function RegistrationForm({
             <div>
               <label
                 htmlFor={`guest-${idx}-occupation`}
-                className="block text-sm font-semibold text-espresso"
+                className="block text-sm font-semibold text-ink"
               >
                 Occupation / College <span className="text-red-700" aria-hidden="true">*</span>
               </label>
@@ -830,9 +830,9 @@ export function RegistrationForm({
               <div>
                 <label
                   htmlFor={`guest-${idx}-phone`}
-                  className="block text-sm font-semibold text-espresso"
+                  className="block text-sm font-semibold text-ink"
                 >
-                  Phone <span className="text-xs font-normal text-roast">(optional)</span>
+                  Phone <span className="text-xs font-normal text-muted">(optional)</span>
                 </label>
                 <input
                   id={`guest-${idx}-phone`}
@@ -859,9 +859,9 @@ export function RegistrationForm({
               <div>
                 <label
                   htmlFor={`guest-${idx}-email`}
-                  className="block text-sm font-semibold text-espresso"
+                  className="block text-sm font-semibold text-ink"
                 >
-                  Email <span className="text-xs font-normal text-roast">(optional)</span>
+                  Email <span className="text-xs font-normal text-muted">(optional)</span>
                 </label>
                 <input
                   id={`guest-${idx}-email`}
@@ -907,7 +907,7 @@ export function RegistrationForm({
         </button>
 
         {!isSoldOut ? (
-          <p className="text-center text-xs leading-relaxed text-roast">
+          <p className="text-center text-xs leading-relaxed text-muted">
             {UPI_NOTE}
           </p>
         ) : null}

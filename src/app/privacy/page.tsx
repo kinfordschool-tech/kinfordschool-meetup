@@ -16,14 +16,14 @@ export default function PrivacyPage() {
         <p className="text-xs font-bold uppercase tracking-widest text-kinford-red">
           {EVENT_CONFIG.ORGANISER_BYLINE}
         </p>
-        <h1 className="mt-2 font-display text-3xl font-bold text-espresso sm:text-4xl">
+        <h1 className="mt-2 font-display text-3xl font-bold text-ink sm:text-4xl">
           Privacy Policy
         </h1>
-        <p className="mt-2 text-sm text-roast">Last updated: January 2026</p>
+        <p className="mt-2 text-sm text-muted">Last updated: January 2026</p>
 
-        <div className="mt-8 space-y-6 text-sm leading-relaxed text-espresso/90">
+        <div className="mt-8 space-y-6 text-sm leading-relaxed text-ink/90">
           <section className="space-y-2">
-            <h2 className="font-display text-xl font-bold text-espresso">
+            <h2 className="font-display text-xl font-bold text-ink">
               1. Information We Collect
             </h2>
             <p>
@@ -34,7 +34,7 @@ export default function PrivacyPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="font-display text-xl font-bold text-espresso">
+            <h2 className="font-display text-xl font-bold text-ink">
               2. How We Use Your Data
             </h2>
             <p>
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="font-display text-xl font-bold text-espresso">
+            <h2 className="font-display text-xl font-bold text-ink">
               3. Payment Processing
             </h2>
             <p>
@@ -55,7 +55,7 @@ export default function PrivacyPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="font-display text-xl font-bold text-espresso">
+            <h2 className="font-display text-xl font-bold text-ink">
               4. Data Deletion &amp; Contact
             </h2>
             <p>
